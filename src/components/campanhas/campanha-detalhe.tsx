@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useRef } from "react";
 import {
   ArrowLeft,
   Calendar,
@@ -141,6 +141,7 @@ export function CampanhaDetalhe({
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<Oferta | null>(null);
   const [isNew, setIsNew] = useState(false);
+  const savingOfertaRef = useRef(false);
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [oportunidadesOpen, setOportunidadesOpen] = useState(false);
 
@@ -312,7 +313,7 @@ export function CampanhaDetalhe({
   };
 
   const save = async () => {
-    if (!editing) return;
+    if (!editing || savingOfertaRef.current) return;
     if (!editing.codigo.trim() || !editing.descricao.trim()) {
       toast.error("Preencha código e descrição.");
       return;
@@ -331,31 +332,75 @@ export function CampanhaDetalhe({
       return;
     }
 
-    if (isNew) {
-      const campStatus = statusCampanha(campanha);
-      const isPublicada = campStatus === "Ativa" || campStatus === "Programada";
-      const { data: op } = await supabase
-        .from("oportunidades" as any)
-        .select("id")
-        .eq("gtin", editing.gtin)
-        .eq("status", "Disponível")
-        .maybeSingle();
-      if (op && (op as any).id) {
-        await updateOportunidadeStatus(
-          (op as any).id,
-          isPublicada ? "Utilizada" : "Reservada",
-          campanha.id
-        );
+    savingOfertaRef.current = true;
+    try {
+      const gtinLimpo = (editing.gtin || "").trim();
+      if (isNew && gtinLimpo) {
+        const campStatus = statusCampanha(campanha);
+        const isPublicada = campStatus === "Ativa" || campStatus === "Programada";
+        try {
+          const { data: op } = await supabase
+            .from("oportunidades" as any)
+            .select("id")
+            .eq("gtin", gtinLimpo)
+            .eq("status", "Disponível")
+            .maybeSingle();
+          if (op && (op as any).id) {
+            await updateOportunidadeStatus(
+              (op as any).id,
+              isPublicada ? "Utilizada" : "Reservada",
+              campanha.id
+            );
+          }
+        } catch (err) {
+          console.error("[CampanhaDetalhe] Erro ao vincular oportunidade:", err);
+        }
       }
-    }
 
-    onSaveOferta(editing);
-    toast.success("Oferta salva.");
-    if (isNew) {
-      setEditing(emptyOferta(campanha));
-    } else {
-      setDialogOpen(false);
-      setEditing(null);
+      const ofertaParaSalvar: Oferta = {
+        ...editing,
+        status: statusCampanha(campanha),
+      };
+
+      onSaveOferta(ofertaParaSalvar);
+
+      // Se houver filtro ativo que ocultaria o item recém-criado, limpa para não dar impressão de que sumiu
+      if (isNew) {
+        const q = search.trim().toLowerCase();
+        const hiddenByFilter =
+          (q &&
+            ![
+              ofertaParaSalvar.codigo,
+              ofertaParaSalvar.descricao,
+              ofertaParaSalvar.fornecedor,
+              ofertaParaSalvar.gtin,
+            ].some((f) => f?.toLowerCase().includes(q))) ||
+          (fCategoria !== "todas" && ofertaParaSalvar.categoria !== fCategoria) ||
+          (fStatus !== "todos" && ofertaParaSalvar.status !== fStatus) ||
+          (fClube === "sim" && !ofertaParaSalvar.clubeSumel) ||
+          (fClube === "nao" && ofertaParaSalvar.clubeSumel) ||
+          (fSellout === "com" && !ofertaParaSalvar.selloutTemVerba) ||
+          (fSellout === "sem" && ofertaParaSalvar.selloutTemVerba);
+
+        if (hiddenByFilter) {
+          setSearchInput("");
+          setSearch("");
+          setFCategoria("todas");
+          setFStatus("todos");
+          setFClube("todos");
+          setFSellout("todos");
+          toast.success("Oferta salva! Filtros limpos para exibir o novo produto.");
+        } else {
+          toast.success("Oferta salva.");
+        }
+        setEditing(emptyOferta(campanha));
+      } else {
+        toast.success("Oferta salva.");
+        setDialogOpen(false);
+        setEditing(null);
+      }
+    } finally {
+      savingOfertaRef.current = false;
     }
   };
 

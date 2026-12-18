@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 
 export const mapFilial = (f: string) => {
@@ -186,6 +187,11 @@ const toOferta = (r: any): Oferta => ({
   selloutObs: r.sellout_obs ?? "",
 });
 
+const toNum = (v: unknown, fallback = 0): number => {
+  const n = Number(v);
+  return Number.isFinite(n) ? n : fallback;
+};
+
 const fromOferta = (o: Oferta) => ({
   id: o.id,
   campanha_id: o.campanhaId,
@@ -195,22 +201,22 @@ const fromOferta = (o: Oferta) => ({
   descricao: o.descricao ?? "",
   fornecedor: o.fornecedor ?? "",
   categoria: o.categoria ?? "",
-  preco_normal: Number(o.precoNormal ?? 0),
-  custo: Number(o.custo ?? 0),
-  preco_promocional: Number(o.precoPromocional ?? 0),
+  preco_normal: toNum(o.precoNormal),
+  custo: toNum(o.custo),
+  preco_promocional: toNum(o.precoPromocional),
   tipo_promocao: o.tipoPromocao || "simples",
-  quantidade_minima: Math.max(Number(o.quantidadeMinima ?? 1), 1),
+  quantidade_minima: Math.max(toNum(o.quantidadeMinima, 1), 1),
   clube_sumel: !!o.clubeSumel,
   data_inicial: o.dataInicial || null,
   data_final: o.dataFinal || null,
   filiais: o.filiais ?? [],
   corredor: o.corredor ?? "",
-  estoque: Number(o.estoque ?? 0),
-  margem: Number(o.margem ?? 0),
+  estoque: toNum(o.estoque),
+  margem: toNum(o.margem),
   status: o.status,
   sellout_tem_verba: !!o.selloutTemVerba,
   sellout_fornecedor: o.selloutFornecedor ?? "",
-  sellout_valor: Number(o.selloutValor ?? 0),
+  sellout_valor: toNum(o.selloutValor),
   sellout_obs: o.selloutObs ?? "",
 });
 
@@ -244,34 +250,98 @@ export function fmtCondicaoOferta(o: {
   return `R$ ${preco.toFixed(2).replace(".", ",")}`;
 }
 
-/* ---------- carregamento inicial ---------- */
+/* ---------- fila de escrita & carregamento paginado ---------- */
 
 let carregado = false;
+let loadInFlight: Promise<void> | null = null;
+let writeQueue: Promise<void> = Promise.resolve();
+let pendingWrites = 0;
+let writeVersion = 0;
+
+function enqueueWrite(task: () => Promise<void>): Promise<void> {
+  pendingWrites++;
+  writeVersion++;
+  const run = writeQueue.then(task, task);
+  writeQueue = run.finally(() => {
+    pendingWrites = Math.max(0, pendingWrites - 1);
+  });
+  return run;
+}
+
+async function fetchAllRows(
+  table: string,
+  order?: { column: string; ascending: boolean },
+): Promise<any[]> {
+  const PAGE_SIZE = 1000;
+  const all: any[] = [];
+  let from = 0;
+
+  while (true) {
+    let query = supabase.from(table as any).select("*");
+    if (order) {
+      query = query.order(order.column, { ascending: order.ascending });
+    }
+    if (table === "acertos") {
+      query = query.order("oferta_id", { ascending: true });
+    } else {
+      query = query.order("id", { ascending: true });
+    }
+    const { data, error } = await query.range(from, from + PAGE_SIZE - 1);
+    if (error) throw error;
+    const rows = (data ?? []) as any[];
+    all.push(...rows);
+    if (rows.length < PAGE_SIZE) break;
+    from += PAGE_SIZE;
+  }
+
+  return all;
+}
 
 export async function carregarCampanhas() {
   if (typeof window === "undefined") return;
-  const [{ data: camps }, { data: ofs }, { data: acs }] = await Promise.all([
-    supabase.from("campanhas" as any).select("*").order("data_inicial", { ascending: false }),
-    supabase.from("ofertas" as any).select("*"),
-    supabase.from("acertos" as any).select("*"),
-  ]);
-  const acertos: Record<string, Acerto> = {};
-  for (const a of (acs ?? []) as any[]) {
-    acertos[a.oferta_id] = {
-      quantidadeVendida: Number(a.quantidade_vendida ?? 0),
-      registradoEm: a.registrado_em ?? new Date().toISOString(),
-      baixado: Boolean(a.baixado),
-      baixadoEm: a.baixado_em ?? null,
+  if (loadInFlight) return loadInFlight;
+
+  loadInFlight = (async () => {
+    await writeQueue.catch(() => {});
+    const versionAtStart = writeVersion;
+
+    const [camps, ofs, acs] = await Promise.all([
+      fetchAllRows("campanhas", { column: "data_inicial", ascending: false }),
+      fetchAllRows("ofertas", { column: "created_at", ascending: false }),
+      fetchAllRows("acertos"),
+    ]);
+
+    // Se houve nova escrita local enquanto consultávamos o banco, não sobrescreve o estado em memória
+    if (writeVersion !== versionAtStart || pendingWrites > 0) {
+      if (state.carregando) {
+        state = { ...state, carregando: false };
+        emit();
+      }
+      return;
+    }
+
+    const acertos: Record<string, Acerto> = {};
+    for (const a of acs) {
+      acertos[a.oferta_id] = {
+        quantidadeVendida: Number(a.quantidade_vendida ?? 0),
+        registradoEm: a.registrado_em ?? new Date().toISOString(),
+        baixado: Boolean(a.baixado),
+        baixadoEm: a.baixado_em ?? null,
+      };
+    }
+    state = {
+      campanhas: camps.map(toCampanha),
+      ofertas: ofs.map(toOferta),
+      acertos,
+      carregando: false,
     };
-  }
-  state = {
-    campanhas: ((camps ?? []) as any[]).map(toCampanha),
-    ofertas: ((ofs ?? []) as any[]).map(toOferta),
-    acertos,
-    carregando: false,
-  };
-  emit();
-  void alinharOfertasComCampanhas();
+    emit();
+    void alinharOfertasComCampanhas();
+  })().finally(() => {
+    loadInFlight = null;
+  });
+
+  return loadInFlight;
 }
 
 /**
@@ -315,15 +385,25 @@ async function alinharOfertasComCampanhas() {
     };
   });
 
-  const { error } = await supabase.from("ofertas" as any).upsert(alterados.map(fromOferta));
-  if (error) console.error("[campanhasStore] Erro ao alinhar ofertas com campanhas:", error);
+  void enqueueWrite(async () => {
+    const payloads = alterados.map(fromOferta);
+    for (let i = 0; i < payloads.length; i += 200) {
+      const slice = payloads.slice(i, i + 200);
+      const { error } = await supabase.from("ofertas" as any).upsert(slice);
+      if (error) {
+        console.error("[campanhasStore] Erro ao alinhar ofertas com campanhas:", error);
+        break;
+      }
+    }
+  });
 }
 
 
 function ensureLoaded() {
   if (carregado || typeof window === "undefined") return;
   carregado = true;
-  void carregarCampanhas().catch(() => {
+  void carregarCampanhas().catch((err) => {
+    console.error("[campanhasStore] Erro no carregamento inicial:", err);
     state = { ...state, carregando: false };
     emit();
   });
@@ -341,17 +421,25 @@ async function syncCampanhas(prev: Campanha[], next: Campanha[]) {
   });
 
   if (removidos.length) {
-    const { error } = await supabase.from("campanhas" as any).delete().in("id", removidos);
-    if (error) console.error("[campanhasStore] Error deleting campanhas:", error);
+    for (let i = 0; i < removidos.length; i += 200) {
+      const slice = removidos.slice(i, i + 200);
+      const { error } = await supabase.from("campanhas" as any).delete().in("id", slice);
+      if (error) {
+        console.error("[campanhasStore] Error deleting campanhas:", error);
+        throw new Error(error.message || "Falha ao excluir campanha(s) no servidor.");
+      }
+    }
   }
 
   if (alterados.length) {
-    console.log("[campanhasStore] Upserting changed campaigns:", alterados.map(c => c.nome));
-    const { error } = await supabase.from("campanhas" as any).upsert(alterados.map(fromCampanha));
-    if (error) {
-      console.error("[campanhasStore] Error upserting campanhas:", error);
-      // Aqui poderíamos lançar o erro para ser capturado no setCampanhas
-      throw error;
+    const payloads = alterados.map(fromCampanha);
+    for (let i = 0; i < payloads.length; i += 200) {
+      const slice = payloads.slice(i, i + 200);
+      const { error } = await supabase.from("campanhas" as any).upsert(slice);
+      if (error) {
+        console.error("[campanhasStore] Error upserting campanhas:", error);
+        throw new Error(error.message || "Falha ao salvar campanha(s) no servidor.");
+      }
     }
   }
 }
@@ -364,8 +452,29 @@ async function syncOfertas(prev: Oferta[], next: Oferta[]) {
     const p = prevMap.get(o.id);
     return !p || JSON.stringify(p) !== JSON.stringify(o);
   });
-  if (removidos.length) await supabase.from("ofertas" as any).delete().in("id", removidos);
-  if (alterados.length) await supabase.from("ofertas" as any).upsert(alterados.map(fromOferta));
+
+  if (removidos.length) {
+    for (let i = 0; i < removidos.length; i += 200) {
+      const slice = removidos.slice(i, i + 200);
+      const { error } = await supabase.from("ofertas" as any).delete().in("id", slice);
+      if (error) {
+        console.error("[campanhasStore] Error deleting ofertas:", error);
+        throw new Error(error.message || "Falha ao excluir oferta(s) no servidor.");
+      }
+    }
+  }
+
+  if (alterados.length) {
+    const payloads = alterados.map(fromOferta);
+    for (let i = 0; i < payloads.length; i += 200) {
+      const slice = payloads.slice(i, i + 200);
+      const { error } = await supabase.from("ofertas" as any).upsert(slice);
+      if (error) {
+        console.error("[campanhasStore] Error upserting ofertas:", error);
+        throw new Error(error.message || "Falha ao salvar oferta(s) no servidor.");
+      }
+    }
+  }
 }
 
 export const campanhasStore = {
@@ -383,7 +492,7 @@ export const campanhasStore = {
 
     // Propaga automaticamente alterações de data da campanha para suas ofertas
     let nextOfertas = state.ofertas;
-    let ofertasAlteradas: Oferta[] = [];
+    const ofertasAlteradas: Oferta[] = [];
 
     const campanhasComDatasAlteradas = next.filter((c) => {
       const p = prevMap.get(c.id);
@@ -405,26 +514,36 @@ export const campanhasStore = {
 
     state = { ...state, campanhas: next, ofertas: nextOfertas };
     emit();
-    console.log("[campanhasStore] syncCampanhas starting...");
-    void syncCampanhas(prev, next)
-      .then(async () => {
-        console.log("[campanhasStore] syncCampanhas completed.");
-        if (ofertasAlteradas.length > 0) {
-          console.log("[campanhasStore] Propagando datas para ofertas no banco:", ofertasAlteradas.length);
-          await supabase.from("ofertas" as any).upsert(ofertasAlteradas.map(fromOferta));
+
+    void enqueueWrite(async () => {
+      await syncCampanhas(prev, next);
+      if (ofertasAlteradas.length > 0) {
+        const payloads = ofertasAlteradas.map(fromOferta);
+        for (let i = 0; i < payloads.length; i += 200) {
+          const slice = payloads.slice(i, i + 200);
+          const { error } = await supabase.from("ofertas" as any).upsert(slice);
+          if (error) {
+            console.error("[campanhasStore] Error propagating dates to ofertas:", error);
+            throw new Error(error.message || "Falha ao atualizar datas das ofertas.");
+          }
         }
-        void alinharOfertasComCampanhas();
-      })
-      .catch((err) => {
-        console.error("[campanhasStore] syncCampanhas FAILED:", err);
-      });
+      }
+    }).catch((err) => {
+      console.error("[campanhasStore] syncCampanhas FAILED:", err);
+      const msg = err instanceof Error ? err.message : "Erro ao salvar campanha no banco.";
+      toast.error("Erro ao sincronizar campanha", { description: msg });
+    });
   },
   setOfertas: (updater: (prev: Oferta[]) => Oferta[]) => {
     const prev = state.ofertas;
     const next = updater(prev);
     state = { ...state, ofertas: next };
     emit();
-    void syncOfertas(prev, next);
+    void enqueueWrite(() => syncOfertas(prev, next)).catch((err) => {
+      console.error("[campanhasStore] syncOfertas FAILED:", err);
+      const msg = err instanceof Error ? err.message : "Erro ao salvar oferta no banco.";
+      toast.error("Erro ao salvar oferta no servidor", { description: msg });
+    });
   },
   setAcerto: (ofertaId: string, quantidadeVendida: number) => {
     const registradoEm = new Date().toISOString();
