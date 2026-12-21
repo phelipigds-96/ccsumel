@@ -1,0 +1,106 @@
+{
+  "version": 1,
+  "sdk_version": "3.1.0",
+  "path": "/mcp",
+  "auth": {
+    "type": "oauth",
+    "issuer": "https://nmybjbesqozxlcamcelt.supabase.co/auth/v1",
+    "accepted_audiences": [
+      "authenticated"
+    ]
+  },
+  "mcp": {
+    "server": {
+      "name": "central-de-campanhas-sumel",
+      "version": "0.1.0",
+      "title": "Central de campanhas Sumel"
+    },
+    "tools": [
+      {
+        "name": "list_campanhas",
+        "title": "Listar campanhas",
+        "description": "Lista as campanhas comerciais visíveis ao usuário, com status e período.",
+        "annotations": {
+          "readOnlyHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "status": {
+              "description": "Filtrar por status exato (opcional).",
+              "type": "string"
+            },
+            "limit": {
+              "description": "Máximo de campanhas (padrão 30).",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          },
+          "additionalProperties": false
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "search_produtos",
+        "title": "Buscar produtos",
+        "description": "Busca produtos do catálogo por parte da descrição, código ou código de barras.",
+        "annotations": {
+          "readOnlyHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "termo": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Texto, código interno ou EAN a buscar."
+            },
+            "limit": {
+              "description": "Máximo de resultados (padrão 20).",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50
+            }
+          },
+          "required": [
+            "termo"
+          ],
+          "additionalProperties": false
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "list_produtos_em_falta",
+        "title": "Listar produtos em falta",
+        "description": "Lista os apontamentos de produtos em falta que o usuário pode ver, mais recentes primeiro.",
+        "annotations": {
+          "readOnlyHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "status": {
+              "description": "Filtrar por status exato, ex.: Pendente (opcional).",
+              "type": "string"
+            },
+            "limit": {
+              "description": "Máximo de registros (padrão 30).",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          },
+          "additionalProperties": false
+        },
+        "outputSchema": null
+      }
+    ]
+  }
+}
