@@ -22,6 +22,48 @@ export const Route = createFileRoute("/_app/cartazes")({
   component: CartazesPage,
 });
 
+const STORAGE_URL_MARKER = "/public/campanha-materiais/";
+
+function CartazBackgroundImage({
+  url,
+  alt,
+  className,
+}: {
+  url: string;
+  alt: string;
+  className: string;
+}) {
+  const [src, setSrc] = useState<string | null>(url.includes(STORAGE_URL_MARKER) ? null : url);
+
+  useEffect(() => {
+    let active = true;
+    if (!url.includes(STORAGE_URL_MARKER)) {
+      setSrc(url);
+      return () => {
+        active = false;
+      };
+    }
+
+    setSrc(null);
+    const path = decodeURIComponent(url.split(STORAGE_URL_MARKER)[1] ?? "");
+    if (!path) return;
+
+    void supabase.storage
+      .from("campanha-materiais")
+      .createSignedUrl(path, 3600)
+      .then(({ data, error }) => {
+        if (active && !error && data?.signedUrl) setSrc(data.signedUrl);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [url]);
+
+  if (!src) return <div className={className} aria-hidden="true" />;
+  return <img src={src} alt={alt} className={className} />;
+}
+
 function CartazesPage() {
   const [templates, setTemplates] = useState<CartazTemplate[]>([]);
   const [loading, setLoading] = useState(true);
@@ -160,7 +202,11 @@ function CartazesPage() {
             >
               <div className="aspect-[210/148] w-full bg-muted/50 p-2">
                 {t.bg_url ? (
-                  <img src={t.bg_url} alt={t.nome} className="h-full w-full object-contain" />
+                  <CartazBackgroundImage
+                    url={t.bg_url}
+                    alt={t.nome}
+                    className="h-full w-full object-contain"
+                  />
                 ) : (
                   <div className="flex h-full items-center justify-center text-muted-foreground">
                     Sem Fundo
@@ -208,7 +254,11 @@ function CartazesPage() {
                 <Label>Imagem de Fundo (Proporção 210x148.5 - Meia A4)</Label>
                 <div className="flex items-center gap-4">
                   {editing.bg_url && (
-                    <img src={editing.bg_url} alt="Fundo" className="h-16 w-auto rounded border" />
+                    <CartazBackgroundImage
+                      url={editing.bg_url}
+                      alt="Fundo"
+                      className="h-16 w-auto rounded border"
+                    />
                   )}
                   <Button variant="secondary" asChild disabled={uploading}>
                     <label className="cursor-pointer">

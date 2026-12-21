@@ -8,6 +8,13 @@
       "when": 1797855296899,
       "tag": "0000_restrict_acertos_select_to_active_profiles",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797856061668,
+      "tag": "0001_restrict_selected_security_findings",
+      "breakpoints": true
     }
   ]
 }
