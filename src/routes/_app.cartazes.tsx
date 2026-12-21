@@ -74,10 +74,8 @@ function CartazesPage() {
         .upload(path, file);
       if (uploadError) throw uploadError;
 
-      const { data } = supabase.storage
-        .from("campanha-materiais")
-        .getPublicUrl(path);
-      
+      const { data } = supabase.storage.from("campanha-materiais").getPublicUrl(path);
+
       setEditing({ ...editing, bg_url: data.publicUrl });
       toast.success("Fundo enviado com sucesso");
     } catch (err: any) {
@@ -107,9 +105,7 @@ function CartazesPage() {
           .eq("id", editing.id);
         if (error) throw error;
       } else {
-        const { error } = await supabase
-          .from("cartaz_templates" as any)
-          .insert(payload as any);
+        const { error } = await supabase.from("cartaz_templates" as any).insert(payload as any);
         if (error) throw error;
       }
       toast.success("Modelo salvo!");
@@ -164,11 +160,7 @@ function CartazesPage() {
             >
               <div className="aspect-[210/148] w-full bg-muted/50 p-2">
                 {t.bg_url ? (
-                  <img
-                    src={t.bg_url}
-                    alt={t.nome}
-                    className="h-full w-full object-contain"
-                  />
+                  <img src={t.bg_url} alt={t.nome} className="h-full w-full object-contain" />
                 ) : (
                   <div className="flex h-full items-center justify-center text-muted-foreground">
                     Sem Fundo
@@ -220,9 +212,18 @@ function CartazesPage() {
                   )}
                   <Button variant="secondary" asChild disabled={uploading}>
                     <label className="cursor-pointer">
-                      {uploading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <ImageIcon className="mr-2 h-4 w-4" />}
+                      {uploading ? (
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      ) : (
+                        <ImageIcon className="mr-2 h-4 w-4" />
+                      )}
                       Upload de Fundo
-                      <input type="file" accept="image/png, image/jpeg" className="hidden" onChange={handleUploadBg} />
+                      <input
+                        type="file"
+                        accept="image/png, image/jpeg"
+                        className="hidden"
+                        onChange={handleUploadBg}
+                      />
                     </label>
                   </Button>
                 </div>
@@ -230,9 +231,14 @@ function CartazesPage() {
 
               {/* SIMPLES EDITOR DE COORDENADAS PARA V1 */}
               <div className="rounded-lg border bg-muted/30 p-4">
-                <h3 className="mb-2 text-sm font-semibold">Configurações Avançadas (Coordenadas X/Y)</h3>
-                <p className="mb-4 text-xs text-muted-foreground">Largura da folha = 210, Altura = 148.5. O eixo X é da esquerda para direita, Y é de cima para baixo.</p>
-                
+                <h3 className="mb-2 text-sm font-semibold">
+                  Configurações Avançadas (Coordenadas X/Y)
+                </h3>
+                <p className="mb-4 text-xs text-muted-foreground">
+                  Largura da folha = 210, Altura = 148.5. O eixo X é da esquerda para direita, Y é
+                  de cima para baixo.
+                </p>
+
                 <div className="grid grid-cols-2 gap-4">
                   {(["produto", "precoPromo"] as const).map((key) => {
                     const cfg = editing.config?.[key];
@@ -247,8 +253,11 @@ function CartazesPage() {
                               type="number"
                               value={cfg.x}
                               onChange={(e) => {
-                                const newConfig = { ...editing.config };
-                                newConfig[key].x = Number(e.target.value);
+                                const currentConfig = editing.config ?? defaultLayoutConfig;
+                                const newConfig = {
+                                  ...currentConfig,
+                                  [key]: { ...currentConfig[key], x: Number(e.target.value) },
+                                };
                                 setEditing({ ...editing, config: newConfig });
                               }}
                             />
@@ -259,8 +268,11 @@ function CartazesPage() {
                               type="number"
                               value={cfg.y}
                               onChange={(e) => {
-                                const newConfig = { ...editing.config };
-                                newConfig[key].y = Number(e.target.value);
+                                const currentConfig = editing.config ?? defaultLayoutConfig;
+                                const newConfig = {
+                                  ...currentConfig,
+                                  [key]: { ...currentConfig[key], y: Number(e.target.value) },
+                                };
                                 setEditing({ ...editing, config: newConfig });
                               }}
                             />
@@ -274,7 +286,9 @@ function CartazesPage() {
             </div>
           )}
           <DialogFooter>
-            <Button variant="outline" onClick={() => setDialogOpen(false)}>Cancelar</Button>
+            <Button variant="outline" onClick={() => setDialogOpen(false)}>
+              Cancelar
+            </Button>
             <Button onClick={save} disabled={loading}>
               {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />} Salvar Modelo
             </Button>

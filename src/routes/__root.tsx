@@ -6,6 +6,7 @@ import {
   useRouter,
   HeadContent,
   Scripts,
+  type ErrorComponentProps,
 } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
 
@@ -37,9 +38,10 @@ function NotFoundComponent() {
   );
 }
 
-function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
+function ErrorComponent({ error, reset }: ErrorComponentProps) {
   console.error(error);
   const router = useRouter();
+  const message = error instanceof Error ? error.message : String(error);
   useEffect(() => {
     reportLovableError(error, { boundary: "tanstack_root_error_component" });
   }, [error]);
@@ -53,10 +55,10 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
         <p className="mt-2 text-sm text-muted-foreground">
           Something went wrong on our end. You can try refreshing or head back home.
         </p>
-        {error?.message && (
+        {message && (
           <details className="mt-4 text-left text-xs text-muted-foreground bg-muted p-2 rounded max-h-36 overflow-auto">
             <summary className="cursor-pointer font-medium">Detalhes do erro</summary>
-            <pre className="mt-2 whitespace-pre-wrap font-mono">{error.message}</pre>
+            <pre className="mt-2 whitespace-pre-wrap font-mono">{message}</pre>
           </details>
         )}
         <div className="mt-6 flex flex-wrap justify-center gap-2">
@@ -96,8 +98,16 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "twitter:site", content: "@Lovable" },
       { name: "twitter:title", content: "Central de Campanhas Sumel" },
       { name: "twitter:description", content: "Gestão de campanhas, ofertas e verbas." },
-      { property: "og:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/c1e7a553-e1da-4696-8771-7f53fa1269bb/id-preview-bf516877--8be30b95-8c3e-4e92-be4e-8939519a563c.lovable.app-1785425490987.png" },
-      { name: "twitter:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/c1e7a553-e1da-4696-8771-7f53fa1269bb/id-preview-bf516877--8be30b95-8c3e-4e92-be4e-8939519a563c.lovable.app-1785425490987.png" },
+      {
+        property: "og:image",
+        content:
+          "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/c1e7a553-e1da-4696-8771-7f53fa1269bb/id-preview-bf516877--8be30b95-8c3e-4e92-be4e-8939519a563c.lovable.app-1785425490987.png",
+      },
+      {
+        name: "twitter:image",
+        content:
+          "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/c1e7a553-e1da-4696-8771-7f53fa1269bb/id-preview-bf516877--8be30b95-8c3e-4e92-be4e-8939519a563c.lovable.app-1785425490987.png",
+      },
       { rel: "icon", href: logoAsset },
     ],
     links: [

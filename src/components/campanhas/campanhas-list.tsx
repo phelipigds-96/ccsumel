@@ -61,11 +61,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import {
-  fmtDate,
-  printCampanhaPDF,
-  CampanhaQuickView,
-} from "@/components/campanha-quick-view";
+import { fmtDate, printCampanhaPDF, CampanhaQuickView } from "@/components/campanha-quick-view";
 import { CresceVendasDialog } from "@/components/crescevendas-export";
 import { DescricaoPrecoDialog } from "@/components/descricao-preco-export";
 
@@ -93,13 +89,7 @@ interface ListProps {
   onDelete: (id: string) => void;
 }
 
-export function CampanhasList({
-  campanhas,
-  ofertas,
-  onOpen,
-  onSave,
-  onDelete,
-}: ListProps) {
+export function CampanhasList({ campanhas, ofertas, onOpen, onSave, onDelete }: ListProps) {
   const { user } = useAuth();
   const readOnly = !user?.isAdmin || !!user?.readOnly;
 
@@ -129,8 +119,8 @@ export function CampanhasList({
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [quickViewId, setQuickViewId] = useState<string | null>(null);
   const quickView = useMemo(
-    () => (quickViewId ? campanhas.find((c) => c.id === quickViewId) ?? null : null),
-    [quickViewId, campanhas]
+    () => (quickViewId ? (campanhas.find((c) => c.id === quickViewId) ?? null) : null),
+    [quickViewId, campanhas],
   );
   const [cvCampanha, setCvCampanha] = useState<Campanha | null>(null);
   const [dpCampanha, setDpCampanha] = useState<Campanha | null>(null);
@@ -143,7 +133,7 @@ export function CampanhasList({
     novaDataIni: string,
     novaDataFim: string,
     clonarOfertas: boolean,
-    clonarMateriais: boolean
+    clonarMateriais: boolean,
   ) => {
     const newCampId = crypto.randomUUID();
     const novaCamp: Campanha = {
@@ -191,7 +181,7 @@ export function CampanhasList({
   const sortedVisiveis = useMemo(() => {
     return campanhas
       .filter((c) => categoriaCampanha(c) !== "encerrada")
-      .filter((c) => user?.isAdmin || user?.canSeeDrafts || statusCampanha(c) !== "Rascunho")
+      .filter((c) => user?.isAdmin || statusCampanha(c) !== "Rascunho")
       .slice()
       .sort((a, b) => {
         let valA: string = "";
@@ -213,11 +203,7 @@ export function CampanhasList({
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return sortedVisiveis.filter((c) => {
-      if (
-        q &&
-        !c.nome.toLowerCase().includes(q) &&
-        !c.descricao.toLowerCase().includes(q)
-      ) {
+      if (q && !c.nome.toLowerCase().includes(q) && !c.descricao.toLowerCase().includes(q)) {
         return false;
       }
       if (fStatus !== "todos" && statusCampanha(c) !== fStatus) return false;
@@ -230,15 +216,15 @@ export function CampanhasList({
 
   const futuras = useMemo(
     () => filtered.filter((c) => categoriaCampanha(c) === "futura"),
-    [filtered]
+    [filtered],
   );
   const ativas = useMemo(
     () => filtered.filter((c) => categoriaCampanha(c) === "ativa"),
-    [filtered]
+    [filtered],
   );
   const rascunhos = useMemo(
     () => filtered.filter((c) => categoriaCampanha(c) === "rascunho"),
-    [filtered]
+    [filtered],
   );
 
   const openNew = () => {
@@ -276,15 +262,12 @@ export function CampanhasList({
         key={c.id}
         className={
           "group relative flex flex-col overflow-hidden rounded-lg fluent-card-interactive fluent-card-item " +
-          (opts.destaque
-            ? "border-navy/25 hover:border-navy/45"
-            : "hover:border-primary/35")
+          (opts.destaque ? "border-navy/25 hover:border-navy/45" : "hover:border-primary/35")
         }
       >
         <span
           className={
-            "absolute inset-x-0 top-0 h-[2px] " +
-            (opts.destaque ? "bg-navy" : "bg-primary/65")
+            "absolute inset-x-0 top-0 h-[2px] " + (opts.destaque ? "bg-navy" : "bg-primary/65")
           }
         />
         <div className="flex flex-1 flex-col p-5">
@@ -341,7 +324,10 @@ export function CampanhasList({
                 className="h-8 w-8 text-muted-foreground hover:text-foreground"
                 title="Imprimir listagem de produtos"
                 onClick={() => {
-                  printCampanhaPDF(c, ofertas.filter((o) => o.campanhaId === c.id));
+                  printCampanhaPDF(
+                    c,
+                    ofertas.filter((o) => o.campanhaId === c.id),
+                  );
                   toast.success("PDF aberto em nova aba.");
                 }}
               >
@@ -428,8 +414,7 @@ export function CampanhasList({
     );
   };
 
-  const isFiltering =
-    search.trim().length > 0 || fStatus !== "todos" || fFilial !== "todas";
+  const isFiltering = search.trim().length > 0 || fStatus !== "todos" || fFilial !== "todas";
 
   return (
     <div>
@@ -497,9 +482,7 @@ export function CampanhasList({
               <SelectItem value="todos">Todos status</SelectItem>
               <SelectItem value="Ativa">Ativa</SelectItem>
               <SelectItem value="Programada">Programada</SelectItem>
-              {(user?.isAdmin || user?.canSeeDrafts) && (
-                <SelectItem value="Rascunho">Rascunho</SelectItem>
-              )}
+              {user?.isAdmin && <SelectItem value="Rascunho">Rascunho</SelectItem>}
             </SelectContent>
           </Select>
 
@@ -702,7 +685,7 @@ export function CampanhasList({
                             onClick={() => {
                               printCampanhaPDF(
                                 c,
-                                ofertas.filter((o) => o.campanhaId === c.id)
+                                ofertas.filter((o) => o.campanhaId === c.id),
                               );
                               toast.success("PDF aberto em nova aba.");
                             }}
@@ -846,9 +829,7 @@ export function CampanhasList({
         }}
         campanha={dupCampanha}
         ofertasCount={
-          dupCampanha
-            ? ofertas.filter((o) => o.campanhaId === dupCampanha.id).length
-            : 0
+          dupCampanha ? ofertas.filter((o) => o.campanhaId === dupCampanha.id).length : 0
         }
         onDuplicate={handleDuplicate}
       />

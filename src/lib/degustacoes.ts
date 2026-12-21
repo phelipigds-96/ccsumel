@@ -12,6 +12,21 @@ export type DegustacaoProdutoUpdate = Database["public"]["Tables"]["degustacao_p
 
 export type DegustacaoHistorico = Database["public"]["Tables"]["degustacoes_historico"]["Row"];
 
+export function getDegustacaoHistoricoDetalhes(historico: DegustacaoHistorico) {
+  const dados = historico.dados_novos;
+  if (!dados || typeof dados !== "object" || Array.isArray(dados)) {
+    return { produtoDescricao: "", justificativa: "" };
+  }
+
+  const record = dados as Record<string, unknown>;
+  const produtoDescricao = record["produto_descricao"];
+  const justificativa = record["justificativa"];
+  return {
+    produtoDescricao: typeof produtoDescricao === "string" ? produtoDescricao : "",
+    justificativa: typeof justificativa === "string" ? justificativa : "",
+  };
+}
+
 export const DEGUSTACAO_STATUS_LIST: DegustacaoStatus[] = [
   "Programada",
   "Ativa",
@@ -150,7 +165,7 @@ export async function listDegustacoes(
 
   const rows = (data ?? []).map((row: any) => {
     const produtosCount = Array.isArray(row.degustacao_produtos)
-      ? row.degustacao_produtos[0]?.count ?? 0
+      ? (row.degustacao_produtos[0]?.count ?? 0)
       : 0;
     const { degustacao_produtos, ...rest } = row;
     const effectiveStatus = getStatusEfetivoDegustacao(rest);
@@ -194,11 +209,7 @@ export async function listDegustacoes(
  * Obtém uma única degustação pelo ID.
  */
 export async function getDegustacaoById(id: string): Promise<Degustacao | null> {
-  const { data, error } = await supabase
-    .from("degustacoes")
-    .select("*")
-    .eq("id", id)
-    .maybeSingle();
+  const { data, error } = await supabase.from("degustacoes").select("*").eq("id", id).maybeSingle();
 
   if (error) {
     console.error("Erro ao obter degustação por ID:", error);
@@ -282,10 +293,7 @@ export async function updateDegustacao(
 /**
  * Cancela uma degustação. Exige obrigatoriamente justificativa.
  */
-export async function cancelDegustacao(
-  id: string,
-  justificativa: string,
-): Promise<Degustacao> {
+export async function cancelDegustacao(id: string, justificativa: string): Promise<Degustacao> {
   if (!justificativa || !justificativa.trim()) {
     throw new Error("Justificativa é obrigatória para cancelar uma degustação.");
   }
@@ -458,14 +466,16 @@ export async function addDegustacaoProduto(
 
       await supabase.from("degustacoes_historico").insert({
         degustacao_id: payload.degustacao_id,
-        degustacao_nome: degustacao?.nome || "Degustação",
-        produto_id: data.produto_id,
-        produto_descricao: data.descricao,
         status_anterior: degustacao?.status || "Concluída",
         status_novo: degustacao?.status || "Concluída",
         acao: "Inclusão de Produto",
-        justificativa: justificativa.trim(),
         observacao: `Produto adicionado: ${data.descricao}`,
+        dados_novos: {
+          degustacao_nome: degustacao?.nome || "Degustação",
+          produto_id: data.produto_id,
+          produto_descricao: data.descricao,
+          justificativa: justificativa.trim(),
+        },
         changed_by_name: "Master",
       });
     } catch (e) {
@@ -517,14 +527,16 @@ export async function updateDegustacaoProduto(
 
       await supabase.from("degustacoes_historico").insert({
         degustacao_id: data.degustacao_id,
-        degustacao_nome: degustacao?.nome || "Degustação",
-        produto_id: data.produto_id,
-        produto_descricao: data.descricao,
         status_anterior: degustacao?.status || "Concluída",
         status_novo: degustacao?.status || "Concluída",
         acao: "Ajuste de Vendas do Item",
-        justificativa: justificativa.trim(),
         observacao: `Produto alterado: ${data.descricao}`,
+        dados_novos: {
+          degustacao_nome: degustacao?.nome || "Degustação",
+          produto_id: data.produto_id,
+          produto_descricao: data.descricao,
+          justificativa: justificativa.trim(),
+        },
         changed_by_name: "Master",
       });
     } catch (e) {
@@ -577,14 +589,16 @@ export async function deleteDegustacaoProduto(
 
       await supabase.from("degustacoes_historico").insert({
         degustacao_id: degustacaoId,
-        degustacao_nome: degustacao?.nome || "Degustação",
-        produto_id: produtoId,
-        produto_descricao: produtoDesc,
         status_anterior: degustacao?.status || "Concluída",
         status_novo: degustacao?.status || "Concluída",
         acao: "Remoção de Produto",
-        justificativa: justificativa.trim(),
         observacao: `Produto removido: ${produtoDesc}`,
+        dados_novos: {
+          degustacao_nome: degustacao?.nome || "Degustação",
+          produto_id: produtoId,
+          produto_descricao: produtoDesc,
+          justificativa: justificativa.trim(),
+        },
         changed_by_name: "Master",
       });
     } catch (e) {
@@ -606,7 +620,7 @@ export async function listDegustacaoHistorico(
   const { data, error } = await supabase
     .from("degustacoes_historico")
     .select("*")
-    .or(`degustacao_id.eq.${degustacaoId},degustacao_id_original.eq.${degustacaoId}`)
+    .eq("degustacao_id", degustacaoId)
     .order("created_at", { ascending: false });
 
   if (error) {
@@ -678,7 +692,10 @@ export async function uploadDegustacaoArquivo(
   });
 
   // Fallback caso seja utilizado o bucket dedicado
-  if (error && (error.message?.toLowerCase().includes("bucket") || (error as any).statusCode === 404)) {
+  if (
+    error &&
+    (error.message?.toLowerCase().includes("bucket") || (error as any).statusCode === 404)
+  ) {
     bucketUsed = DEGUSTACOES_FALLBACK_BUCKET;
     const fallbackPath = `${degustacaoId}/${crypto.randomUUID()}.${ext}`;
     const fallbackUpload = await supabase.storage.from(bucketUsed).upload(fallbackPath, file, {
@@ -763,7 +780,7 @@ export async function updateDegustacaoAnexos(
 ): Promise<Degustacao> {
   const { data, error } = await supabase
     .from("degustacoes")
-    .update({ anexos: anexos as unknown as Json })
+    .update({ anexos: anexos as unknown as NonNullable<Json> })
     .eq("id", degustacaoId)
     .select()
     .single();

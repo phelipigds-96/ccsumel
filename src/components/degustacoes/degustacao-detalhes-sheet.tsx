@@ -78,6 +78,7 @@ import {
   updateDegustacao,
   getTodayDegustacaoIso,
   getStatusEfetivoDegustacao,
+  getDegustacaoHistoricoDetalhes,
   type Degustacao,
   type DegustacaoProduto,
   type DegustacaoHistorico,
@@ -152,10 +153,7 @@ export function DegustacaoDetalhesSheet({
 
   // Anexos e Materiais de Apoio
   const [uploadingFiles, setUploadingFiles] = useState(false);
-  const anexos = useMemo(
-    () => parseDegustacaoAnexos(currentDegustacao),
-    [currentDegustacao],
-  );
+  const anexos = useMemo(() => parseDegustacaoAnexos(currentDegustacao), [currentDegustacao]);
 
   const handleUploadFiles = async (files: FileList | null) => {
     if (!currentDegustacao || !files || files.length === 0) return;
@@ -231,10 +229,8 @@ export function DegustacaoDetalhesSheet({
       setProdutos(items);
 
       // Preenche os campos editáveis
-      const initialEdits: Record<
-        string,
-        { preco_praticado: number; quantidade_vendida: number }
-      > = {};
+      const initialEdits: Record<string, { preco_praticado: number; quantidade_vendida: number }> =
+        {};
       items.forEach((p) => {
         initialEdits[p.id] = {
           preco_praticado: Number(p.preco_praticado) || 0,
@@ -333,7 +329,7 @@ export function DegustacaoDetalhesSheet({
       (p) =>
         (p.oferta_id && p.oferta_id === oferta.id) ||
         (oferta.codigo && p.codigo === oferta.codigo) ||
-        (oferta.gtin && p.gtin === oferta.gtin)
+        (oferta.gtin && p.gtin === oferta.gtin),
     );
     if (exists) {
       toast.info("Esta oferta já foi adicionada a esta degustação.");
@@ -611,7 +607,8 @@ export function DegustacaoDetalhesSheet({
       await loadHistorico(currentDegustacao.id);
       onRefreshList();
     } else if (justificativaModal.actionType === "ITEM_UPDATE") {
-      const { produtoId, values, produtoToAdd, insertData, campanhaToAdd } = justificativaModal.payload || {};
+      const { produtoId, values, produtoToAdd, insertData, campanhaToAdd } =
+        justificativaModal.payload || {};
       if (insertData) {
         await addDegustacaoProduto(insertData, justificativa);
         if (campanhaToAdd && !currentDegustacao.campanha_id) {
@@ -624,7 +621,9 @@ export function DegustacaoDetalhesSheet({
             justificativa,
           );
           setCurrentDegustacao((prev) =>
-            prev ? { ...prev, campanha_id: campanhaToAdd.id, campanha_nome: campanhaToAdd.nome } : prev,
+            prev
+              ? { ...prev, campanha_id: campanhaToAdd.id, campanha_nome: campanhaToAdd.nome }
+              : prev,
           );
         }
         toast.success("Oferta adicionada à degustação concluída.");
@@ -728,7 +727,8 @@ export function DegustacaoDetalhesSheet({
                         className="col-span-2 sm:col-span-1 h-10 sm:h-8 bg-primary hover:bg-primary/90 text-white font-semibold text-xs"
                         onClick={handleOpenConcluirModal}
                       >
-                        <CheckCircle className="h-4 w-4 sm:h-3.5 sm:w-3.5 mr-1.5" /> Apurar e Concluir
+                        <CheckCircle className="h-4 w-4 sm:h-3.5 sm:w-3.5 mr-1.5" /> Apurar e
+                        Concluir
                       </Button>
                     ) : (
                       <Button
@@ -750,7 +750,8 @@ export function DegustacaoDetalhesSheet({
                       className="col-span-1 h-10 sm:h-8 border-amber-300 text-amber-800 bg-amber-50 hover:bg-amber-100 font-semibold text-xs"
                       onClick={() => handleStatusChange("Aguardando Resultados")}
                     >
-                      <Clock className="h-4 w-4 sm:h-3.5 sm:w-3.5 mr-1 text-amber-600 shrink-0" /> Aguardar Apuração
+                      <Clock className="h-4 w-4 sm:h-3.5 sm:w-3.5 mr-1 text-amber-600 shrink-0" />{" "}
+                      Aguardar Apuração
                     </Button>
                     <Button
                       size="sm"
@@ -808,7 +809,8 @@ export function DegustacaoDetalhesSheet({
             ) : (
               <div className="mt-3 text-xs text-muted-foreground flex items-center gap-1.5 italic bg-muted/40 p-2 rounded">
                 <AlertTriangle className="h-3.5 w-3.5 text-amber-500 shrink-0" />
-                Modo leitura: apenas administradores ativos podem alterar produtos, status ou agendamentos.
+                Modo leitura: apenas administradores ativos podem alterar produtos, status ou
+                agendamentos.
               </div>
             )}
           </div>
@@ -825,16 +827,28 @@ export function DegustacaoDetalhesSheet({
                     <SelectValue placeholder="Selecione a seção..." />
                   </SelectTrigger>
                   <SelectContent className="shadow-lg">
-                    <SelectItem value="produtos" className="cursor-pointer text-xs sm:text-sm font-medium py-2">
+                    <SelectItem
+                      value="produtos"
+                      className="cursor-pointer text-xs sm:text-sm font-medium py-2"
+                    >
                       📦 Produtos & Resultados ({produtos.length})
                     </SelectItem>
-                    <SelectItem value="detalhes" className="cursor-pointer text-xs sm:text-sm font-medium py-2">
+                    <SelectItem
+                      value="detalhes"
+                      className="cursor-pointer text-xs sm:text-sm font-medium py-2"
+                    >
                       📄 Dados do Agendamento
                     </SelectItem>
-                    <SelectItem value="anexos" className="cursor-pointer text-xs sm:text-sm font-medium py-2">
+                    <SelectItem
+                      value="anexos"
+                      className="cursor-pointer text-xs sm:text-sm font-medium py-2"
+                    >
                       📎 Materiais & Anexos ({anexos.length})
                     </SelectItem>
-                    <SelectItem value="auditoria" className="cursor-pointer text-xs sm:text-sm font-medium py-2">
+                    <SelectItem
+                      value="auditoria"
+                      className="cursor-pointer text-xs sm:text-sm font-medium py-2"
+                    >
                       🕒 Histórico de Auditoria ({historico.length})
                     </SelectItem>
                   </SelectContent>
@@ -849,7 +863,8 @@ export function DegustacaoDetalhesSheet({
                   size="sm"
                   className={cn(
                     "h-8 text-xs font-medium gap-1",
-                    activeTab === "produtos" && "bg-background text-primary font-bold shadow-xs border"
+                    activeTab === "produtos" &&
+                      "bg-background text-primary font-bold shadow-xs border",
                   )}
                   onClick={() => setActiveTab("produtos")}
                 >
@@ -862,7 +877,8 @@ export function DegustacaoDetalhesSheet({
                   size="sm"
                   className={cn(
                     "h-8 text-xs font-medium gap-1",
-                    activeTab === "detalhes" && "bg-background text-primary font-bold shadow-xs border"
+                    activeTab === "detalhes" &&
+                      "bg-background text-primary font-bold shadow-xs border",
                   )}
                   onClick={() => setActiveTab("detalhes")}
                 >
@@ -875,7 +891,8 @@ export function DegustacaoDetalhesSheet({
                   size="sm"
                   className={cn(
                     "h-8 text-xs font-medium gap-1",
-                    activeTab === "anexos" && "bg-background text-primary font-bold shadow-xs border"
+                    activeTab === "anexos" &&
+                      "bg-background text-primary font-bold shadow-xs border",
                   )}
                   onClick={() => setActiveTab("anexos")}
                 >
@@ -888,7 +905,8 @@ export function DegustacaoDetalhesSheet({
                   size="sm"
                   className={cn(
                     "h-8 text-xs font-medium gap-1",
-                    activeTab === "auditoria" && "bg-background text-navy font-bold shadow-xs border"
+                    activeTab === "auditoria" &&
+                      "bg-background text-navy font-bold shadow-xs border",
                   )}
                   onClick={() => setActiveTab("auditoria")}
                 >
@@ -899,7 +917,10 @@ export function DegustacaoDetalhesSheet({
             </div>
 
             {/* CONTEÚDO TAB PRODUTOS */}
-            <TabsContent value="produtos" className="p-3.5 sm:p-6 space-y-4 sm:space-y-5 flex-1 m-0">
+            <TabsContent
+              value="produtos"
+              className="p-3.5 sm:p-6 space-y-4 sm:space-y-5 flex-1 m-0"
+            >
               {/* Se for Master e não estiver cancelada, permite adicionar produtos */}
               {isMaster && currentDegustacao.status !== "Cancelada" && (
                 <div className="rounded-xl border bg-card p-3.5 sm:p-4 space-y-3 shadow-xs">
@@ -915,7 +936,7 @@ export function DegustacaoDetalhesSheet({
                           "px-2.5 py-1.5 rounded-md font-medium transition text-xs flex items-center justify-center gap-1",
                           addProductMode === "oferta"
                             ? "bg-card text-navy shadow-xs font-semibold"
-                            : "text-muted-foreground hover:text-foreground"
+                            : "text-muted-foreground hover:text-foreground",
                         )}
                       >
                         <span>🏷️</span> Oferta em Campanha
@@ -927,7 +948,7 @@ export function DegustacaoDetalhesSheet({
                           "px-2.5 py-1.5 rounded-md font-medium transition text-xs flex items-center justify-center gap-1",
                           addProductMode === "produto"
                             ? "bg-card text-navy shadow-xs font-semibold"
-                            : "text-muted-foreground hover:text-foreground"
+                            : "text-muted-foreground hover:text-foreground",
                         )}
                       >
                         <span>📦</span> Produto Regular
@@ -991,7 +1012,9 @@ export function DegustacaoDetalhesSheet({
                           preco_praticado: p.preco_praticado,
                           quantidade_vendida: p.quantidade_vendida,
                         };
-                        const rowTotal = (Number(edit.quantidade_vendida) || 0) * (Number(edit.preco_praticado) || 0);
+                        const rowTotal =
+                          (Number(edit.quantidade_vendida) || 0) *
+                          (Number(edit.preco_praticado) || 0);
 
                         return (
                           <TableRow key={p.id} className="hover:bg-muted/30">
@@ -1044,9 +1067,7 @@ export function DegustacaoDetalhesSheet({
                                   }
                                 />
                               ) : (
-                                <span className="font-mono text-xs">
-                                  {brl(p.preco_praticado)}
-                                </span>
+                                <span className="font-mono text-xs">{brl(p.preco_praticado)}</span>
                               )}
                             </TableCell>
 
@@ -1121,7 +1142,9 @@ export function DegustacaoDetalhesSheet({
                 ) : produtos.length === 0 ? (
                   <div className="text-center py-8 text-muted-foreground border rounded-xl bg-card p-4 space-y-2">
                     <Package className="h-8 w-8 mx-auto text-muted-foreground/50 mb-1" />
-                    <p className="text-sm font-medium">Nenhum produto cadastrado para esta degustação.</p>
+                    <p className="text-sm font-medium">
+                      Nenhum produto cadastrado para esta degustação.
+                    </p>
                     {isMaster && (
                       <p className="text-xs text-amber-600 font-medium">
                         É necessário adicionar pelo menos 1 produto antes de concluir.
@@ -1134,7 +1157,8 @@ export function DegustacaoDetalhesSheet({
                       preco_praticado: p.preco_praticado,
                       quantidade_vendida: p.quantidade_vendida,
                     };
-                    const rowTotal = (Number(edit.quantidade_vendida) || 0) * (Number(edit.preco_praticado) || 0);
+                    const rowTotal =
+                      (Number(edit.quantidade_vendida) || 0) * (Number(edit.preco_praticado) || 0);
 
                     return (
                       <div
@@ -1170,8 +1194,12 @@ export function DegustacaoDetalhesSheet({
                           </div>
 
                           <div className="text-right shrink-0">
-                            <span className="text-[10px] uppercase text-muted-foreground block font-medium">Preço Base</span>
-                            <span className="text-xs text-muted-foreground font-mono line-through">{brl(p.preco_base)}</span>
+                            <span className="text-[10px] uppercase text-muted-foreground block font-medium">
+                              Preço Base
+                            </span>
+                            <span className="text-xs text-muted-foreground font-mono line-through">
+                              {brl(p.preco_base)}
+                            </span>
                           </div>
                         </div>
 
@@ -1237,8 +1265,12 @@ export function DegustacaoDetalhesSheet({
                         {/* Rodapé do Card: Total e Botões de Ação */}
                         <div className="flex items-center justify-between pt-1">
                           <div>
-                            <span className="text-[10px] uppercase text-muted-foreground block font-medium">Subtotal</span>
-                            <span className="text-base font-extrabold text-primary font-mono">{brl(rowTotal)}</span>
+                            <span className="text-[10px] uppercase text-muted-foreground block font-medium">
+                              Subtotal
+                            </span>
+                            <span className="text-base font-extrabold text-primary font-mono">
+                              {brl(rowTotal)}
+                            </span>
                           </div>
 
                           {isMaster && currentDegustacao.status !== "Cancelada" && (
@@ -1276,7 +1308,9 @@ export function DegustacaoDetalhesSheet({
                   <span className="text-[10px] sm:text-xs text-muted-foreground uppercase tracking-wider font-semibold block">
                     Produtos
                   </span>
-                  <div className="text-sm sm:text-lg font-bold text-navy">{produtos.length} <span className="hidden sm:inline">item(s)</span></div>
+                  <div className="text-sm sm:text-lg font-bold text-navy">
+                    {produtos.length} <span className="hidden sm:inline">item(s)</span>
+                  </div>
                 </div>
 
                 <div className="border-x sm:border-x-0 border-border/60 px-1 sm:px-0">
@@ -1290,7 +1324,9 @@ export function DegustacaoDetalhesSheet({
                   <span className="text-[10px] sm:text-xs text-muted-foreground uppercase tracking-wider font-semibold block">
                     Faturamento
                   </span>
-                  <div className="text-sm sm:text-xl font-extrabold text-primary truncate">{brl(totais.fat)}</div>
+                  <div className="text-sm sm:text-xl font-extrabold text-primary truncate">
+                    {brl(totais.fat)}
+                  </div>
                 </div>
               </div>
 
@@ -1336,14 +1372,16 @@ export function DegustacaoDetalhesSheet({
                 <div className="rounded-xl border p-3.5 sm:p-4 bg-card space-y-1.5">
                   <Label className="text-xs text-muted-foreground">Fornecedor Parceiro</Label>
                   <p className="font-semibold text-navy text-sm flex items-center gap-1.5">
-                    <Truck className="h-4 w-4 text-primary shrink-0" /> {currentDegustacao.fornecedor_nome}
+                    <Truck className="h-4 w-4 text-primary shrink-0" />{" "}
+                    {currentDegustacao.fornecedor_nome}
                   </p>
                 </div>
 
                 <div className="rounded-xl border p-3.5 sm:p-4 bg-card space-y-1.5">
                   <Label className="text-xs text-muted-foreground">Promotor / Responsável</Label>
                   <p className="font-semibold text-navy text-sm flex items-center gap-1.5">
-                    <User className="h-4 w-4 text-primary shrink-0" /> {currentDegustacao.responsavel_nome}
+                    <User className="h-4 w-4 text-primary shrink-0" />{" "}
+                    {currentDegustacao.responsavel_nome}
                   </p>
                 </div>
 
@@ -1351,8 +1389,8 @@ export function DegustacaoDetalhesSheet({
                   <Label className="text-xs text-muted-foreground">Data e Horários</Label>
                   <p className="font-semibold text-navy text-sm flex items-center gap-1.5">
                     <Calendar className="h-4 w-4 text-primary shrink-0" />
-                    {new Date(currentDegustacao.data + "T00:00:00").toLocaleDateString("pt-BR")}{" "}
-                    ({currentDegustacao.horario_inicio?.slice(0, 5) ?? "--"} às{" "}
+                    {new Date(currentDegustacao.data + "T00:00:00").toLocaleDateString("pt-BR")} (
+                    {currentDegustacao.horario_inicio?.slice(0, 5) ?? "--"} às{" "}
                     {currentDegustacao.horario_fim?.slice(0, 5) ?? "--"})
                   </p>
                 </div>
@@ -1362,7 +1400,9 @@ export function DegustacaoDetalhesSheet({
                 <Label className="text-xs text-muted-foreground">Observações e Orientações</Label>
                 <p className="text-sm text-foreground whitespace-pre-line">
                   {currentDegustacao.observacoes || (
-                    <span className="italic text-muted-foreground">Nenhuma observação registrada.</span>
+                    <span className="italic text-muted-foreground">
+                      Nenhuma observação registrada.
+                    </span>
                   )}
                 </p>
               </div>
@@ -1380,7 +1420,9 @@ export function DegustacaoDetalhesSheet({
                       Registrado por:{" "}
                       <strong>{currentDegustacao.resultado_registrado_por_nome}</strong> em{" "}
                       {currentDegustacao.resultado_registrado_em
-                        ? new Date(currentDegustacao.resultado_registrado_em).toLocaleString("pt-BR")
+                        ? new Date(currentDegustacao.resultado_registrado_em).toLocaleString(
+                            "pt-BR",
+                          )
                         : "-"}
                     </div>
                   )}
@@ -1441,7 +1483,8 @@ export function DegustacaoDetalhesSheet({
                     Materiais para Impressão & Decoração do Espaço
                   </h3>
                   <p className="text-xs text-muted-foreground">
-                    Cartazes de oferta, testeiras para gôndola, manual de instruções e artes de ponto de degustação.
+                    Cartazes de oferta, testeiras para gôndola, manual de instruções e artes de
+                    ponto de degustação.
                   </p>
                 </div>
                 <span className="text-xs font-semibold px-2.5 py-1 bg-muted rounded-full text-foreground shrink-0 self-start sm:self-auto">
@@ -1456,12 +1499,14 @@ export function DegustacaoDetalhesSheet({
                     "flex flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed p-4 sm:p-6 cursor-pointer transition text-center",
                     uploadingFiles
                       ? "opacity-60 pointer-events-none bg-muted/40"
-                      : "hover:border-primary hover:bg-primary/5 border-muted-foreground/25 bg-muted/10"
+                      : "hover:border-primary hover:bg-primary/5 border-muted-foreground/25 bg-muted/10",
                   )}
                 >
                   <Upload className="h-6 w-6 text-primary shrink-0" />
                   <span className="text-xs sm:text-sm font-semibold text-navy">
-                    {uploadingFiles ? "Fazendo upload do arquivo..." : "Clique para anexar ou arraste arquivos aqui"}
+                    {uploadingFiles
+                      ? "Fazendo upload do arquivo..."
+                      : "Clique para anexar ou arraste arquivos aqui"}
                   </span>
                   <span className="text-[11px] sm:text-xs text-muted-foreground">
                     Suporta arquivos em PDF, JPG e PNG de até 20 MB por arquivo
@@ -1486,7 +1531,8 @@ export function DegustacaoDetalhesSheet({
                   <Paperclip className="h-8 w-8 text-muted-foreground/50 mx-auto" />
                   <p className="text-sm font-medium text-foreground">Nenhum material anexado</p>
                   <p className="text-xs text-muted-foreground max-w-sm mx-auto">
-                    Nenhum arquivo de impressão ou arte para decoração foi anexado para esta degustação ainda.
+                    Nenhum arquivo de impressão ou arte para decoração foi anexado para esta
+                    degustação ainda.
                   </p>
                 </div>
               ) : (
@@ -1515,7 +1561,8 @@ export function DegustacaoDetalhesSheet({
                               {m.nome}
                             </p>
                             <p className="text-[11px] text-muted-foreground mt-0.5">
-                              {(m.tamanho / 1024).toFixed(0)} KB &bull; {m.tipo.split("/")[1]?.toUpperCase() || "ARQUIVO"}
+                              {(m.tamanho / 1024).toFixed(0)} KB &bull;{" "}
+                              {m.tipo.split("/")[1]?.toUpperCase() || "ARQUIVO"}
                             </p>
                           </div>
                         </div>
@@ -1569,54 +1616,56 @@ export function DegustacaoDetalhesSheet({
                 </p>
               ) : (
                 <div className="space-y-2.5 sm:space-y-3">
-                  {historico.map((h) => (
-                    <div
-                      key={h.id}
-                      className="rounded-xl border bg-card p-3 sm:p-4 text-xs space-y-2 shadow-2xs"
-                    >
-                      <div className="flex flex-wrap items-center justify-between gap-1.5 border-b pb-2">
-                        <span className="font-bold text-navy uppercase tracking-wider text-[11px]">
-                          {h.acao}
-                        </span>
-                        <span className="text-muted-foreground font-mono text-[10px] sm:text-xs">
-                          {new Date(h.created_at).toLocaleString("pt-BR")}
-                        </span>
-                      </div>
-
-                      <div className="flex flex-wrap items-center justify-between gap-2 text-muted-foreground">
-                        <span>
-                          Autor: <strong className="text-foreground">{h.changed_by_name}</strong>
-                        </span>
-                        {h.status_anterior && (
-                          <span>
-                            Status:{" "}
-                            <span className="line-through">{h.status_anterior}</span> &rarr;{" "}
-                            <strong className="text-foreground">{h.status_novo}</strong>
+                  {historico.map((h) => {
+                    const { produtoDescricao, justificativa } = getDegustacaoHistoricoDetalhes(h);
+                    return (
+                      <div
+                        key={h.id}
+                        className="rounded-xl border bg-card p-3 sm:p-4 text-xs space-y-2 shadow-2xs"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-1.5 border-b pb-2">
+                          <span className="font-bold text-navy uppercase tracking-wider text-[11px]">
+                            {h.acao}
                           </span>
+                          <span className="text-muted-foreground font-mono text-[10px] sm:text-xs">
+                            {new Date(h.created_at).toLocaleString("pt-BR")}
+                          </span>
+                        </div>
+
+                        <div className="flex flex-wrap items-center justify-between gap-2 text-muted-foreground">
+                          <span>
+                            Autor: <strong className="text-foreground">{h.changed_by_name}</strong>
+                          </span>
+                          {h.status_anterior && (
+                            <span>
+                              Status: <span className="line-through">{h.status_anterior}</span>{" "}
+                              &rarr; <strong className="text-foreground">{h.status_novo}</strong>
+                            </span>
+                          )}
+                        </div>
+
+                        {produtoDescricao && (
+                          <div className="text-muted-foreground">
+                            Produto afetado:{" "}
+                            <strong className="text-foreground">{produtoDescricao}</strong>
+                          </div>
+                        )}
+
+                        {justificativa && (
+                          <div className="bg-amber-50 border border-amber-200 rounded-lg p-2 text-amber-900 mt-2">
+                            <strong className="block text-[11px] uppercase tracking-wider text-amber-800">
+                              Justificativa Registrada:
+                            </strong>
+                            {justificativa}
+                          </div>
+                        )}
+
+                        {h.observacao && (
+                          <p className="text-muted-foreground italic mt-1">{h.observacao}</p>
                         )}
                       </div>
-
-                      {h.produto_descricao && (
-                        <div className="text-muted-foreground">
-                          Produto afetado:{" "}
-                          <strong className="text-foreground">{h.produto_descricao}</strong>
-                        </div>
-                      )}
-
-                      {h.justificativa && (
-                        <div className="bg-amber-50 border border-amber-200 rounded-lg p-2 text-amber-900 mt-2">
-                          <strong className="block text-[11px] uppercase tracking-wider text-amber-800">
-                            Justificativa Registrada:
-                          </strong>
-                          {h.justificativa}
-                        </div>
-                      )}
-
-                      {h.observacao && (
-                        <p className="text-muted-foreground italic mt-1">{h.observacao}</p>
-                      )}
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
             </TabsContent>
@@ -1628,7 +1677,9 @@ export function DegustacaoDetalhesSheet({
       <Dialog open={concluirModalOpen} onOpenChange={setConcluirModalOpen}>
         <DialogContent className="w-[95vw] sm:max-w-md p-4 sm:p-6 rounded-xl">
           <DialogHeader className="space-y-1">
-            <DialogTitle className="text-navy text-lg sm:text-xl font-bold">Concluir Degustação e Apurar Resultados</DialogTitle>
+            <DialogTitle className="text-navy text-lg sm:text-xl font-bold">
+              Concluir Degustação e Apurar Resultados
+            </DialogTitle>
             <DialogDescription className="text-xs sm:text-sm">
               Confirme a finalização desta degustação. O faturamento e volume total serão
               consolidados no histórico do módulo.

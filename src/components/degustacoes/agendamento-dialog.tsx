@@ -23,15 +23,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
-import {
-  Command,
-  CommandList,
-} from "@/components/ui/command";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Command, CommandList } from "@/components/ui/command";
 import { Badge } from "@/components/ui/badge";
 import {
   Check,
@@ -239,9 +232,9 @@ export function AgendamentoDialog({
                 descricao: p.descricao,
                 preco_base: Number(p.preco_base) || 0,
                 preco_praticado: Number(p.preco_praticado) || 0,
-                campanha_nome: p.oferta_id ? (degustacaoToEdit.campanha_nome || "Campanha") : null,
+                campanha_nome: p.oferta_id ? degustacaoToEdit.campanha_nome || "Campanha" : null,
                 isExisting: true,
-              }))
+              })),
             );
           })
           .catch((err) => {
@@ -260,9 +253,7 @@ export function AgendamentoDialog({
           horario_inicio: degustacaoToEdit.horario_inicio
             ? degustacaoToEdit.horario_inicio.slice(0, 5)
             : "",
-          horario_fim: degustacaoToEdit.horario_fim
-            ? degustacaoToEdit.horario_fim.slice(0, 5)
-            : "",
+          horario_fim: degustacaoToEdit.horario_fim ? degustacaoToEdit.horario_fim.slice(0, 5) : "",
           responsavel_nome: degustacaoToEdit.responsavel_nome,
           observacoes: degustacaoToEdit.observacoes ?? "",
         });
@@ -296,7 +287,10 @@ export function AgendamentoDialog({
     }
 
     const normalize = (str: string) =>
-      str.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+      str
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase();
 
     const normQuery = normalize(query);
 
@@ -363,7 +357,7 @@ export function AgendamentoDialog({
       (p) =>
         (p.oferta_id && p.oferta_id === oferta.id) ||
         (oferta.codigo && p.codigo === oferta.codigo) ||
-        (oferta.gtin && p.gtin === oferta.gtin)
+        (oferta.gtin && p.gtin === oferta.gtin),
     );
     if (exists) {
       toast.info("Esta oferta já foi adicionada à lista de produtos.");
@@ -400,7 +394,7 @@ export function AgendamentoDialog({
       (p) =>
         (p.produto_id && p.produto_id === produto.id) ||
         (produto.codigo && p.codigo === produto.codigo) ||
-        (produto.gtin && p.gtin === produto.gtin)
+        (produto.gtin && p.gtin === produto.gtin),
     );
     if (exists) {
       toast.info("Este produto já foi adicionado à lista.");
@@ -492,7 +486,7 @@ export function AgendamentoDialog({
         responsavel_nome: values.responsavel_nome.trim(),
         observacoes: values.observacoes?.trim() ?? "",
         status: degustacaoToEdit ? degustacaoToEdit.status : "Programada",
-        anexos: anexos as unknown as Json,
+        anexos: anexos as unknown as NonNullable<Json>,
         campanha_id: selectedCampanhaId || null,
         campanha_nome: selectedCampanhaNome || null,
       };
@@ -522,7 +516,9 @@ export function AgendamentoDialog({
             quantidade_vendida: 0,
             faturamento_total: 0,
           }));
-          const { error: errInsert } = await supabase.from("degustacao_produtos").insert(insertRows);
+          const { error: errInsert } = await supabase
+            .from("degustacao_produtos")
+            .insert(insertRows);
           if (errInsert) {
             console.error("Erro ao salvar novos produtos:", errInsert);
             toast.error("Degustação salva, mas houve falha ao registrar novos produtos.");
@@ -557,7 +553,9 @@ export function AgendamentoDialog({
             quantidade_vendida: 0,
             faturamento_total: 0,
           }));
-          const { error: errInsert } = await supabase.from("degustacao_produtos").insert(insertRows);
+          const { error: errInsert } = await supabase
+            .from("degustacao_produtos")
+            .insert(insertRows);
           if (errInsert) {
             console.error("Erro ao vincular produtos na criação:", errInsert);
             toast.error("Degustação agendada, mas houve falha ao vincular produtos.");
@@ -660,7 +658,10 @@ export function AgendamentoDialog({
                     <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                   </Button>
                 </PopoverTrigger>
-                <PopoverContent className="w-[calc(100vw-2.5rem)] sm:w-[var(--radix-popover-trigger-width)] max-w-lg p-0 shadow-lg" align="start">
+                <PopoverContent
+                  className="w-[calc(100vw-2.5rem)] sm:w-[var(--radix-popover-trigger-width)] max-w-lg p-0 shadow-lg"
+                  align="start"
+                >
                   <Command shouldFilter={false} className="w-full">
                     <div className="flex items-center border-b px-3">
                       <Search className="mr-2 h-4 w-4 shrink-0 opacity-50" />
@@ -719,17 +720,13 @@ export function AgendamentoDialog({
                     </CommandList>
                     <div className="border-t px-3 py-1.5 text-[11px] text-muted-foreground bg-muted/30 flex justify-between items-center">
                       <span>{fornecedores.length.toLocaleString("pt-BR")} cadastrados</span>
-                      {fornecedorSearch && (
-                        <span>Exibindo até 60 resultados</span>
-                      )}
+                      {fornecedorSearch && <span>Exibindo até 60 resultados</span>}
                     </div>
                   </Command>
                 </PopoverContent>
               </Popover>
               {errors.fornecedor_id && (
-                <p className="text-xs text-red-600 font-medium">
-                  {errors.fornecedor_id.message}
-                </p>
+                <p className="text-xs text-red-600 font-medium">{errors.fornecedor_id.message}</p>
               )}
             </div>
 
@@ -764,20 +761,28 @@ export function AgendamentoDialog({
                 <Label htmlFor="horario-inicio" className="text-xs font-semibold">
                   Início
                 </Label>
-                <Input id="horario-inicio" type="time" className="h-10 text-sm" {...register("horario_inicio")} />
+                <Input
+                  id="horario-inicio"
+                  type="time"
+                  className="h-10 text-sm"
+                  {...register("horario_inicio")}
+                />
               </div>
 
               <div className="col-span-1 space-y-1.5">
                 <Label htmlFor="horario-fim" className="text-xs font-semibold">
                   Término
                 </Label>
-                <Input id="horario-fim" type="time" className="h-10 text-sm" {...register("horario_fim")} />
+                <Input
+                  id="horario-fim"
+                  type="time"
+                  className="h-10 text-sm"
+                  {...register("horario_fim")}
+                />
               </div>
             </div>
             {errors.horario_fim && (
-              <p className="text-xs text-red-600 font-medium">
-                {errors.horario_fim.message}
-              </p>
+              <p className="text-xs text-red-600 font-medium">{errors.horario_fim.message}</p>
             )}
 
             {/* Promotor / Responsável */}
@@ -813,9 +818,13 @@ export function AgendamentoDialog({
             {/* Campanha Promocional Vinculada (Opcional) */}
             <div className="space-y-1.5 pt-2 border-t">
               <div className="flex items-center justify-between">
-                <Label htmlFor="campanha-select" className="text-xs font-semibold text-navy flex items-center gap-1.5">
+                <Label
+                  htmlFor="campanha-select"
+                  className="text-xs font-semibold text-navy flex items-center gap-1.5"
+                >
                   <Tag className="h-3.5 w-3.5 text-primary" />
-                  Campanha Promocional Vinculada <span className="text-[11px] font-normal text-muted-foreground">(Opcional)</span>
+                  Campanha Promocional Vinculada{" "}
+                  <span className="text-[11px] font-normal text-muted-foreground">(Opcional)</span>
                 </Label>
                 {selectedCampanhaId && (
                   <Button
@@ -841,7 +850,9 @@ export function AgendamentoDialog({
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="NENHUMA">
-                    <span className="text-muted-foreground">Nenhuma campanha vinculada (Apenas em loja)</span>
+                    <span className="text-muted-foreground">
+                      Nenhuma campanha vinculada (Apenas em loja)
+                    </span>
                   </SelectItem>
                   {campanhasValidas.map((camp) => {
                     const st = statusCampanha(camp);
@@ -887,7 +898,8 @@ export function AgendamentoDialog({
                     )}
                   </Label>
                   <p className="text-[11px] text-muted-foreground">
-                    Vincule ofertas específicas em promoção ou adicione produtos regulares do catálogo.
+                    Vincule ofertas específicas em promoção ou adicione produtos regulares do
+                    catálogo.
                   </p>
                 </div>
 
@@ -933,7 +945,7 @@ export function AgendamentoDialog({
                         "flex items-center justify-center gap-1.5 py-2 px-2 rounded-md text-xs font-semibold transition min-h-[36px]",
                         addMode === "oferta"
                           ? "bg-primary text-primary-foreground shadow-2xs"
-                          : "text-muted-foreground hover:text-foreground hover:bg-background/40"
+                          : "text-muted-foreground hover:text-foreground hover:bg-background/40",
                       )}
                     >
                       <Tag className="h-3.5 w-3.5 shrink-0" />
@@ -946,7 +958,7 @@ export function AgendamentoDialog({
                         "flex items-center justify-center gap-1.5 py-2 px-2 rounded-md text-xs font-semibold transition min-h-[36px]",
                         addMode === "produto"
                           ? "bg-primary text-primary-foreground shadow-2xs"
-                          : "text-muted-foreground hover:text-foreground hover:bg-background/40"
+                          : "text-muted-foreground hover:text-foreground hover:bg-background/40",
                       )}
                     >
                       <Package className="h-3.5 w-3.5 shrink-0" />
@@ -973,10 +985,7 @@ export function AgendamentoDialog({
                         <Package className="h-3 w-3 text-blue-600 shrink-0" />
                         Buscar produto regular cadastrado no catálogo geral:
                       </div>
-                      <ProductSearch
-                        onSelect={handleAddProdutoAgendamento}
-                        autoFocus
-                      />
+                      <ProductSearch onSelect={handleAddProdutoAgendamento} autoFocus />
                     </div>
                   )}
                 </div>
@@ -989,7 +998,8 @@ export function AgendamentoDialog({
                 </div>
               ) : produtosIniciais.length === 0 ? (
                 <div className="rounded-md border border-dashed p-4 text-center text-xs text-muted-foreground bg-muted/5">
-                  Nenhum produto vinculado ainda. Você pode adicionar produtos agora ou durante a execução do evento.
+                  Nenhum produto vinculado ainda. Você pode adicionar produtos agora ou durante a
+                  execução do evento.
                 </div>
               ) : (
                 <ul className="grid gap-2 max-h-56 overflow-y-auto pr-1">
@@ -1030,13 +1040,20 @@ export function AgendamentoDialog({
                         <div className="flex items-center gap-3 mt-1 text-[11px] text-muted-foreground flex-wrap">
                           {item.oferta_id ? (
                             <>
-                              <span>De: <span className="line-through">{brl(item.preco_base)}</span></span>
+                              <span>
+                                De: <span className="line-through">{brl(item.preco_base)}</span>
+                              </span>
                               <span className="font-bold text-emerald-600 dark:text-emerald-400">
                                 Por: {brl(item.preco_praticado)}
                               </span>
                             </>
                           ) : (
-                            <span>Preço Base: <strong className="text-foreground">{brl(item.preco_praticado)}</strong></span>
+                            <span>
+                              Preço Base:{" "}
+                              <strong className="text-foreground">
+                                {brl(item.preco_praticado)}
+                              </strong>
+                            </span>
                           )}
                         </div>
                       </div>
@@ -1072,12 +1089,14 @@ export function AgendamentoDialog({
                   "flex flex-col items-center justify-center gap-1.5 rounded-lg border-2 border-dashed p-4 cursor-pointer transition text-center",
                   uploadingFiles
                     ? "opacity-60 pointer-events-none bg-muted/40"
-                    : "hover:border-primary hover:bg-primary/5 border-muted-foreground/25 bg-muted/10"
+                    : "hover:border-primary hover:bg-primary/5 border-muted-foreground/25 bg-muted/10",
                 )}
               >
                 <Upload className="h-5 w-5 text-primary" />
                 <span className="text-xs font-medium text-navy">
-                  {uploadingFiles ? "Enviando arquivo(s)..." : "Clique para anexar ou arraste arquivos"}
+                  {uploadingFiles
+                    ? "Enviando arquivo(s)..."
+                    : "Clique para anexar ou arraste arquivos"}
                 </span>
                 <span className="text-[11px] text-muted-foreground">
                   Cartazes, artes de testeira, encartes e fotos do ponto de degustação
@@ -1148,7 +1167,11 @@ export function AgendamentoDialog({
               disabled={submitting}
               className="w-full sm:w-auto h-11 sm:h-9 bg-primary hover:bg-primary/90 text-xs sm:text-sm font-semibold"
             >
-              {submitting ? "Salvando..." : degustacaoToEdit ? "Salvar Alterações" : "Criar Agendamento"}
+              {submitting
+                ? "Salvando..."
+                : degustacaoToEdit
+                  ? "Salvar Alterações"
+                  : "Criar Agendamento"}
             </Button>
           </DialogFooter>
         </form>
