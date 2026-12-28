@@ -1,0 +1,6 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "ccsumel",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true
+}
