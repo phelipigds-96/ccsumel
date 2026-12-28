@@ -177,7 +177,7 @@ function DashboardPage() {
       type="button"
       title="Ver produtos e detalhes"
       onClick={() => abrirQuickView(id)}
-      className="grid h-7 w-7 shrink-0 place-items-center rounded-lg text-muted-foreground transition-colors hover:text-primary"
+      className="grid h-9 w-9 sm:h-7 sm:w-7 shrink-0 place-items-center rounded-lg text-muted-foreground transition-colors hover:text-primary"
     >
       <Eye className="h-3.5 w-3.5" />
     </button>
@@ -802,7 +802,7 @@ function MiniCalendar({
         <button
           type="button"
           onClick={() => { setMes(new Date(mes.getFullYear(), mes.getMonth() - 1, 1)); setSelectedDay(null); }}
-          className="grid h-7 w-7 place-items-center rounded-md text-muted-foreground transition-colors duration-100 hover:bg-secondary hover:text-foreground"
+          className="grid h-9 w-9 sm:h-7 sm:w-7 place-items-center rounded-md text-muted-foreground transition-colors duration-100 hover:bg-secondary hover:text-foreground"
           title="Mês anterior"
         >
           <ChevronLeft className="h-4 w-4" />
@@ -817,7 +817,7 @@ function MiniCalendar({
               setMes(new Date(hoje.getFullYear(), hoje.getMonth(), 1));
               setSelectedDay(hoje.getDate());
             }}
-            className="text-[10px] font-semibold text-primary hover:underline px-1.5 py-0.5 rounded bg-primary/10 transition-colors duration-100"
+            className="text-[11px] sm:text-[10px] font-semibold text-primary hover:underline px-2.5 py-1.5 sm:px-1.5 sm:py-0.5 rounded bg-primary/10 transition-colors duration-100"
             title="Ir para o dia de hoje"
           >
             Hoje
@@ -826,7 +826,7 @@ function MiniCalendar({
         <button
           type="button"
           onClick={() => { setMes(new Date(mes.getFullYear(), mes.getMonth() + 1, 1)); setSelectedDay(null); }}
-          className="grid h-7 w-7 place-items-center rounded-md text-muted-foreground transition-colors duration-100 hover:bg-secondary hover:text-foreground"
+          className="grid h-9 w-9 sm:h-7 sm:w-7 place-items-center rounded-md text-muted-foreground transition-colors duration-100 hover:bg-secondary hover:text-foreground"
           title="Próximo mês"
         >
           <ChevronRight className="h-4 w-4" />

@@ -1,0 +1,19 @@
+{
+  "name": "Central de Campanhas Sumel",
+  "short_name": "Sumel Ofertas",
+  "description": "Gestão de campanhas, ofertas, faltas e degustações Sumel.",
+  "start_url": "/dashboard",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#f8fafc",
+  "theme_color": "#0B1F3A",
+  "lang": "pt-BR",
+  "icons": [
+    {
+      "src": "/favicon.ico",
+      "sizes": "64x64 32x32 24x24 16x16",
+      "type": "image/x-icon"
+    }
+  ]
+}

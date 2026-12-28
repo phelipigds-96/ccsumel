@@ -214,7 +214,7 @@ export function OfertaDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-3xl max-h-[95vh] overflow-y-auto p-0">
+      <DialogContent className="max-w-3xl max-h-[90dvh] overflow-y-auto p-0">
         <div className="p-6">
           <DialogHeader>
             <DialogTitle>{oferta.codigo ? "Editar Oferta" : "Nova Oferta"}</DialogTitle>
@@ -394,7 +394,7 @@ export function OfertaDialog({
                     <div className="text-xs text-muted-foreground mb-2">
                       Sugestões automáticas — clique para aplicar
                     </div>
-                    <div className="grid grid-cols-3 gap-2">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                       {[5, 10, 15].map((pct) => {
                         const preco = priceAt(pct);
                         const ativo = Math.abs(preco - oferta.precoPromocional) < 0.005;

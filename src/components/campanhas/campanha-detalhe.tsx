@@ -24,6 +24,7 @@ import {
   LayoutGrid,
   List,
   FileSpreadsheet,
+  SlidersHorizontal,
 } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/lib/auth";
@@ -156,6 +157,7 @@ export function CampanhaDetalhe({
 
   // Modo de visualização: Tabela ou Grade de Gôndola
   const [viewMode, setViewMode] = useState<"table" | "gondola">("table");
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
 
   // Duplicar campanha
   const [duplicateOpen, setDuplicateOpen] = useState(false);
@@ -494,7 +496,7 @@ export function CampanhaDetalhe({
           <ArrowLeft className="h-3.5 w-3.5" /> Campanhas
         </button>
         <span className="text-muted-foreground/40">/</span>
-        <span className="text-navy font-semibold truncate max-w-[320px]">{campanha.nome}</span>
+        <span className="text-navy font-semibold min-w-0 flex-1 truncate">{campanha.nome}</span>
       </div>
 
       {/* Header Compacto estilo Fluent Command Bar */}
@@ -523,14 +525,14 @@ export function CampanhaDetalhe({
                 {fmtDate(campanha.dataInicial)} → {fmtDate(campanha.dataFinal)}
               </span>
               <span className="text-muted-foreground/40">•</span>
-              <span className="flex items-center gap-1" title={formatFiliais(campanha.filiais)}>
-                <MapPin className="h-3.5 w-3.5 text-primary/70" />
-                <span className="max-w-[350px] truncate">{formatFiliais(campanha.filiais)}</span>
+              <span className="flex min-w-0 items-center gap-1" title={formatFiliais(campanha.filiais)}>
+                <MapPin className="h-3.5 w-3.5 shrink-0 text-primary/70" />
+                <span className="min-w-0 truncate sm:max-w-[350px]">{formatFiliais(campanha.filiais)}</span>
               </span>
               {campanha.descricao && (
                 <>
                   <span className="text-muted-foreground/40">•</span>
-                  <span className="truncate max-w-[300px]">{campanha.descricao}</span>
+                  <span className="min-w-0 truncate sm:max-w-[300px]">{campanha.descricao}</span>
                 </>
               )}
             </div>
@@ -717,67 +719,88 @@ export function CampanhaDetalhe({
 
       {/* Filtros e Busca (Command Bar Fluent) */}
       <div className="mb-3 rounded-lg fluent-toolbar p-2 flex flex-wrap items-center gap-2">
-        <div className="relative flex-1 min-w-[200px]">
+        <div className="relative flex-1 min-w-[180px]">
           <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
           <Input
             placeholder="Buscar por código, descrição ou fornecedor..."
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
-            className="pl-8 h-8 text-xs rounded-md border-border/70 bg-background w-full fluent-input"
+            className="pl-8 h-9 sm:h-8 text-xs rounded-md border-border/70 bg-background w-full fluent-input"
           />
         </div>
-        <Select value={fCategoria} onValueChange={setFCategoria}>
-          <SelectTrigger className="h-8 rounded-md border-border/70 bg-background text-xs w-full sm:w-[150px]">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="todas">Todas categorias</SelectItem>
-            {CATEGORIAS.map((c) => (
-              <SelectItem key={c} value={c}>
-                {c}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <Select value={fStatus} onValueChange={setFStatus}>
-          <SelectTrigger className="h-8 rounded-md border-border/70 bg-background text-xs w-full sm:w-[140px]">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="todos">Todos status</SelectItem>
-            {STATUS.map((s) => (
-              <SelectItem key={s} value={s}>
-                {s}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <Select value={fClube} onValueChange={setFClube}>
-          <SelectTrigger className="h-8 rounded-md border-border/70 bg-background text-xs w-full sm:w-[130px]">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="todos">Clube: Todos</SelectItem>
-            <SelectItem value="sim">Somente Clube</SelectItem>
-            <SelectItem value="nao">Sem Clube</SelectItem>
-          </SelectContent>
-        </Select>
-        <Select value={fSellout} onValueChange={setFSellout}>
-          <SelectTrigger className="h-8 rounded-md border-border/70 bg-background text-xs w-full sm:w-[140px]">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="todos">Sell Out: Todos</SelectItem>
-            <SelectItem value="com">Com verba</SelectItem>
-            <SelectItem value="sem">Sem verba</SelectItem>
-          </SelectContent>
-        </Select>
+        <Button
+          type="button"
+          variant={mobileFiltersOpen ? "secondary" : "outline"}
+          size="sm"
+          onClick={() => setMobileFiltersOpen((v) => !v)}
+          className="h-9 sm:hidden rounded-md border-border/70 text-xs px-2.5 shrink-0"
+        >
+          <SlidersHorizontal className="h-3.5 w-3.5 mr-1.5" />
+          Filtros
+          {[fCategoria !== "todas", fStatus !== "todos", fClube !== "todos", fSellout !== "todos"].filter(Boolean).length > 0 && (
+            <span className="ml-1.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold text-primary-foreground">
+              {[fCategoria !== "todas", fStatus !== "todos", fClube !== "todos", fSellout !== "todos"].filter(Boolean).length}
+            </span>
+          )}
+        </Button>
+        <div
+          className={`${
+            mobileFiltersOpen ? "grid grid-cols-1 gap-2 w-full" : "hidden"
+          } sm:flex sm:flex-wrap sm:items-center sm:gap-2 sm:w-auto`}
+        >
+          <Select value={fCategoria} onValueChange={setFCategoria}>
+            <SelectTrigger className="h-9 sm:h-8 rounded-md border-border/70 bg-background text-xs w-full sm:w-[150px]">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="todas">Todas categorias</SelectItem>
+              {CATEGORIAS.map((c) => (
+                <SelectItem key={c} value={c}>
+                  {c}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Select value={fStatus} onValueChange={setFStatus}>
+            <SelectTrigger className="h-9 sm:h-8 rounded-md border-border/70 bg-background text-xs w-full sm:w-[140px]">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="todos">Todos status</SelectItem>
+              {STATUS.map((s) => (
+                <SelectItem key={s} value={s}>
+                  {s}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Select value={fClube} onValueChange={setFClube}>
+            <SelectTrigger className="h-9 sm:h-8 rounded-md border-border/70 bg-background text-xs w-full sm:w-[130px]">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="todos">Clube: Todos</SelectItem>
+              <SelectItem value="sim">Somente Clube</SelectItem>
+              <SelectItem value="nao">Sem Clube</SelectItem>
+            </SelectContent>
+          </Select>
+          <Select value={fSellout} onValueChange={setFSellout}>
+            <SelectTrigger className="h-9 sm:h-8 rounded-md border-border/70 bg-background text-xs w-full sm:w-[140px]">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="todos">Sell Out: Todos</SelectItem>
+              <SelectItem value="com">Com verba</SelectItem>
+              <SelectItem value="sem">Sem verba</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button
               variant="outline"
               size="sm"
-              className="h-8 rounded-md border-border/70 text-xs w-full sm:w-auto px-2.5"
+              className="hidden sm:inline-flex h-8 rounded-md border-border/70 text-xs w-auto px-2.5"
             >
               <Columns3 className="h-3.5 w-3.5 mr-1.5" /> Colunas
             </Button>
@@ -932,7 +955,160 @@ export function CampanhaDetalhe({
               {filtered.length} de {ofertas.length}
             </span>
           </div>
-          <div className="overflow-x-auto">
+          {/* Visualização mobile em cards (sem rolagem horizontal) */}
+          <div className="md:hidden divide-y divide-border/60">
+            {filtered.length === 0 ? (
+              <div className="py-12 px-4 text-center">
+                <div className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-accent">
+                  <Tag className="h-5 w-5 text-primary" />
+                </div>
+                <p className="mt-3 text-sm font-medium text-foreground">
+                  Nenhuma oferta encontrada
+                </p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Cadastre produtos nesta campanha ou ajuste os filtros.
+                </p>
+                {!readOnly && (
+                  <div className="mt-4 flex flex-col gap-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setImportarOpen(true)}
+                      className="h-9 w-full text-xs font-medium rounded-md"
+                    >
+                      <FileSpreadsheet className="mr-1.5 h-3.5 w-3.5 text-navy" /> Colar / Importar Ofertas
+                    </Button>
+                    <Button
+                      size="sm"
+                      onClick={openNew}
+                      className="h-9 w-full text-xs font-medium rounded-md bg-primary hover:bg-primary/90 text-primary-foreground"
+                    >
+                      <Plus className="mr-1.5 h-3.5 w-3.5" /> Nova Oferta
+                    </Button>
+                  </div>
+                )}
+              </div>
+            ) : (
+              visibleOfertas.map((o) => {
+                const isSelected = selectedIds.has(o.id);
+                const desconto =
+                  o.precoNormal > 0 &&
+                  o.precoPromocional > 0 &&
+                  o.precoPromocional < o.precoNormal
+                    ? Math.round((1 - o.precoPromocional / o.precoNormal) * 100)
+                    : 0;
+
+                return (
+                  <div
+                    key={o.id}
+                    className={`p-3.5 transition-colors ${
+                      isSelected
+                        ? "bg-primary/[0.06] shadow-[inset_3px_0_0_0_var(--color-primary)]"
+                        : "bg-card"
+                    }`}
+                  >
+                    <div className="flex items-start gap-2.5">
+                      {!readOnly && (
+                        <input
+                          type="checkbox"
+                          checked={isSelected}
+                          onChange={() => toggleSelectRow(o.id)}
+                          className="mt-1 h-4 w-4 shrink-0 rounded accent-primary cursor-pointer"
+                        />
+                      )}
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <p className="text-sm font-semibold text-navy leading-snug break-words">
+                              {o.descricao}
+                            </p>
+                            <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono text-[11px] text-muted-foreground">
+                              {o.codigo && <span>Cód: {o.codigo}</span>}
+                              {o.gtin && <span>EAN: {o.gtin}</span>}
+                            </div>
+                          </div>
+                          {desconto > 0 && (
+                            <span className="shrink-0 inline-flex items-center rounded-full bg-emerald-500/10 text-emerald-700 border border-emerald-500/20 px-2 py-0.5 text-[11px] font-bold tabular-nums">
+                              -{desconto}%
+                            </span>
+                          )}
+                        </div>
+
+                        <div className="mt-2.5 flex flex-wrap items-end justify-between gap-2">
+                          <div className="flex items-baseline gap-2">
+                            <span className="text-base font-bold text-primary tabular-nums">
+                              {brl(o.precoPromocional)}
+                            </span>
+                            {o.precoNormal > 0 && (
+                              <span className="text-xs text-muted-foreground line-through tabular-nums">
+                                {brl(o.precoNormal)}
+                              </span>
+                            )}
+                          </div>
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            {o.clubeSumel && (
+                              <Badge className="bg-primary/10 text-primary border-primary/20 text-[10px] py-0 px-1.5">
+                                Clube
+                              </Badge>
+                            )}
+                            {o.tipoPromocao === "a_partir_de" && (
+                              <span className="inline-flex items-center rounded-full bg-amber-500/10 text-amber-700 border border-amber-500/20 px-2 py-0.5 text-[10px] font-semibold">
+                                A partir {o.quantidadeMinima} un
+                              </span>
+                            )}
+                            {o.tipoPromocao === "a_cada" && (
+                              <span className="inline-flex items-center rounded-full bg-purple-500/10 text-purple-700 border border-purple-500/20 px-2 py-0.5 text-[10px] font-semibold">
+                                A cada {o.quantidadeMinima} un
+                              </span>
+                            )}
+                            <Badge variant="outline" className={`${statusVariant[o.status]} text-[10px] py-0 px-1.5`}>
+                              {o.status}
+                            </Badge>
+                          </div>
+                        </div>
+
+                        {(o.filiais?.length || o.selloutTemVerba) && (
+                          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
+                            {o.filiais?.length ? (
+                              <span className="truncate">{formatFiliais(o.filiais)}</span>
+                            ) : null}
+                            {o.selloutTemVerba && (
+                              <span className="font-medium text-navy">
+                                Sell Out: {brl(o.selloutValor)}
+                              </span>
+                            )}
+                          </div>
+                        )}
+
+                        {!readOnly && (
+                          <div className="mt-2.5 flex items-center justify-end gap-1 border-t border-border/40 pt-2">
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              className="h-9 px-2.5 text-xs hover:bg-navy/10"
+                              onClick={() => openEdit(o)}
+                            >
+                              <Pencil className="mr-1.5 h-3.5 w-3.5" /> Editar
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              className="h-9 px-2.5 text-xs text-destructive hover:bg-destructive/10 hover:text-destructive"
+                              onClick={() => setDeleteId(o.id)}
+                            >
+                              <Trash2 className="mr-1.5 h-3.5 w-3.5" /> Excluir
+                            </Button>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </div>
+
+          <div className="hidden md:block overflow-x-auto">
             <Table>
               <TableHeader>
                 <TableRow className="border-border/70 bg-[#F6F8FA] hover:bg-[#F6F8FA] [&>th]:h-8 [&>th]:text-[10px] [&>th]:font-semibold [&>th]:uppercase [&>th]:tracking-wider [&>th]:text-navy/75">

@@ -1106,7 +1106,7 @@ export function DegustacaoDetalhesSheet({
                                   <Button
                                     size="icon"
                                     variant="ghost"
-                                    className="h-7 w-7 text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50"
+                                    className="h-9 w-9 sm:h-7 sm:w-7 text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50"
                                     title="Salvar valores"
                                     disabled={savingProdutoId === p.id}
                                     onClick={() => handleSaveProduto(p)}
@@ -1116,7 +1116,7 @@ export function DegustacaoDetalhesSheet({
                                   <Button
                                     size="icon"
                                     variant="ghost"
-                                    className="h-7 w-7 text-red-500 hover:text-red-700 hover:bg-red-50"
+                                    className="h-9 w-9 sm:h-7 sm:w-7 text-red-500 hover:text-red-700 hover:bg-red-50"
                                     title="Remover produto"
                                     onClick={() => handleDeleteProduto(p)}
                                   >

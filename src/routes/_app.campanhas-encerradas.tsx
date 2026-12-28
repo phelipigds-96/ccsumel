@@ -217,7 +217,7 @@ function CampanhasEncerradas() {
       )}
 
       <Dialog open={!!viewing} onOpenChange={(v) => !v && setViewing(null)}>
-        <DialogContent className="max-w-4xl">
+        <DialogContent className="max-w-4xl max-h-[90dvh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>{viewing?.nome}</DialogTitle>
             <DialogDescription>
