@@ -25,6 +25,10 @@ export const PERMISSIONS: { key: string; label: string }[] = [
   { key: "/usuarios", label: "Usuários" },
   { key: "/configuracoes", label: "Configurações" },
   { key: "/solicitacoes-produtos", label: "Solicitações de Novos Produtos" },
+  { key: "/logistica/cd", label: "Logística › Recebimentos de NF (CD)" },
+  { key: "/logistica/f1", label: "Logística › Recebimentos de NF (F1)" },
+  { key: "/logistica/f2", label: "Logística › Recebimentos de NF (F2)" },
+  { key: "/logistica/f3", label: "Logística › Recebimentos de NF (F3)" },
 ];
 
 export const ALL_PERMISSIONS = PERMISSIONS.map((p) => p.key);

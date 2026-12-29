@@ -24,6 +24,8 @@ import {
   LogOut,
   ChevronRight,
   UtensilsCrossed,
+  PackageCheck as PackageCheckIcon,
+  Warehouse,
 } from "lucide-react";
 import {
   Sidebar,
@@ -63,6 +65,17 @@ const items: Item[] = [
   { title: "Sell Out", url: "/sell-out/acertos", icon: TrendingUp },
   { title: "Pontas de Gôndola", url: "/pontas-de-gondola", icon: LayoutGrid },
   { title: "Degustações", url: "/degustacoes", icon: UtensilsCrossed },
+  {
+    title: "Logística",
+    url: "/logistica",
+    icon: Warehouse,
+    children: [
+      { title: "Recebimentos NF (CD)", url: "/logistica/cd", icon: PackageCheckIcon },
+      { title: "Recebimentos NF (F1)", url: "/logistica/f1", icon: PackageCheckIcon },
+      { title: "Recebimentos NF (F2)", url: "/logistica/f2", icon: PackageCheckIcon },
+      { title: "Recebimentos NF (F3)", url: "/logistica/f3", icon: PackageCheckIcon },
+    ],
+  },
   { title: "Fornecedores", url: "/fornecedores", icon: Truck },
   { title: "Fracionamento", url: "/fracionamento", icon: Scale },
   { title: "Produtos em Falta", url: "/produtos-em-falta", icon: PackageSearch },
@@ -184,11 +197,12 @@ export function AppSidebar() {
                 const hasChildren = !!item.children?.length;
                 const childActive = hasChildren && item.children!.some((c) => pathname.startsWith(c.url));
                 const isOpen = openMenus[item.url] ?? childActive;
+                const targetUrl = hasChildren ? item.children![0].url : item.url;
                 return (
                   <SidebarMenuItem key={item.url}>
                     <div className="flex items-center">
-                      <SidebarMenuButton asChild isActive={active} tooltip={item.title} className="h-9 flex-1 rounded-lg">
-                        <Link to={item.url} onClick={handleNavigate} className="flex items-center gap-2.5">
+                      <SidebarMenuButton asChild isActive={active || childActive} tooltip={item.title} className="h-9 flex-1 rounded-lg">
+                        <Link to={targetUrl} onClick={handleNavigate} className="flex items-center gap-2.5">
                           <item.icon className={`h-4 w-4 shrink-0 ${active ? "" : "text-sidebar-foreground/60"}`} />
                           {!collapsed && <span className="truncate text-[13px]">{item.title}</span>}
                           {!collapsed && item.url === "/retorno-as-lojas" && retornos > 0 && (
