@@ -62,6 +62,7 @@ import {
   searchFornecedoresSimples,
   syncRecebimentoWithGoogle,
   UNIDADES_INFO,
+  UNIDADES_ORDEM,
   updateRecebimento,
   type FornecedorSugestao,
   type RecebimentoNF,
@@ -70,10 +71,11 @@ import {
 } from "@/lib/recebimentos-nf";
 
 interface RecebimentosPageProps {
-  unidade: UnidadeLogistica;
+  unidade?: UnidadeLogistica;
 }
 
 interface FormState {
+  unidade: UnidadeLogistica;
   status_recebimento: StatusRecebimento;
   numero_nf: string;
   fornecedor_id: string | null;
@@ -88,7 +90,7 @@ interface FormState {
   observacao: string;
 }
 
-function emptyForm(): FormState {
+function emptyForm(defaultUnidade: UnidadeLogistica): FormState {
   const now = new Date();
   const hh = String(now.getHours()).padStart(2, "0");
   const mm = String(now.getMinutes()).padStart(2, "0");
@@ -96,6 +98,7 @@ function emptyForm(): FormState {
   const eh = String(endDate.getHours()).padStart(2, "0");
   const em = String(endDate.getMinutes()).padStart(2, "0");
   return {
+    unidade: defaultUnidade,
     status_recebimento: "recebido",
     numero_nf: "",
     fornecedor_id: null,
@@ -173,9 +176,27 @@ function SyncBadge({
 
 export function RecebimentosPage({ unidade }: RecebimentosPageProps) {
   const { user } = useAuth();
-  const info = UNIDADES_INFO[unidade];
   const readOnly = !!user?.readOnly;
   const isAdmin = !!user?.isAdmin;
+
+  const allowedUnidades = useMemo<UnidadeLogistica[]>(() => {
+    if (unidade) return [unidade];
+    if (!user) return [];
+    const perms = user.permissions ?? [];
+    if (user.isAdmin || perms.includes("/recebimentos-nf")) return UNIDADES_ORDEM;
+    return UNIDADES_ORDEM.filter((u) => perms.includes(UNIDADES_INFO[u].perm));
+  }, [unidade, user]);
+
+  const info = unidade
+    ? UNIDADES_INFO[unidade]
+    : {
+        codigo: allowedUnidades[0] ?? "CD",
+        label: "todas as filiais",
+        titulo: "Recebimentos NF",
+        descricao:
+          "Registre entradas de mercadorias (Depósito, Esteio, Sapucaia e São Leopoldo) com envio automático ao Google Agenda.",
+        perm: "/recebimentos-nf",
+      };
 
   const [rows, setRows] = useState<RecebimentoNF[]>([]);
   const [loading, setLoading] = useState(true);
@@ -184,12 +205,15 @@ export function RecebimentosPage({ unidade }: RecebimentosPageProps) {
   // Filtros
   const [busca, setBusca] = useState("");
   const [filtroData, setFiltroData] = useState("");
+  const [filtroUnidade, setFiltroUnidade] = useState<UnidadeLogistica | "todas">(
+    unidade ?? "todas",
+  );
   const [filtroOcorrencia, setFiltroOcorrencia] = useState<"todos" | "com" | "sem">("todos");
 
   // Modal de criação/edição
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<RecebimentoNF | null>(null);
-  const [form, setForm] = useState<FormState>(emptyForm);
+  const [form, setForm] = useState<FormState>(() => emptyForm(unidade ?? "CD"));
   const [saving, setSaving] = useState(false);
 
   // Autocomplete de fornecedores
@@ -214,7 +238,7 @@ export function RecebimentosPage({ unidade }: RecebimentosPageProps) {
     setTabelaAusente(false);
     try {
       const [data, cfg] = await Promise.all([
-        listRecebimentos(unidade),
+        listRecebimentos(unidade ?? allowedUnidades),
         getGoogleCalendarConfig().catch(() => ({ url: "", secret: "" })),
       ]);
       setRows(data);
@@ -231,7 +255,7 @@ export function RecebimentosPage({ unidade }: RecebimentosPageProps) {
     } finally {
       setLoading(false);
     }
-  }, [unidade]);
+  }, [unidade, allowedUnidades]);
 
   useEffect(() => {
     void load();
@@ -263,6 +287,7 @@ export function RecebimentosPage({ unidade }: RecebimentosPageProps) {
   const filtered = useMemo(() => {
     const q = busca.trim().toLowerCase();
     return rows.filter((r) => {
+      if (!unidade && filtroUnidade !== "todas" && r.unidade !== filtroUnidade) return false;
       if (filtroData && String(r.data_recebimento).slice(0, 10) !== filtroData) return false;
       if (filtroOcorrencia === "com" && !r.tem_ocorrencia) return false;
       if (filtroOcorrencia === "sem" && r.tem_ocorrencia) return false;
@@ -271,6 +296,7 @@ export function RecebimentosPage({ unidade }: RecebimentosPageProps) {
           r.numero_nf,
           r.fornecedor_nome,
           r.conferente_nome,
+          UNIDADES_INFO[r.unidade]?.label,
           r.ocorrencia_descricao,
           r.observacao,
           r.created_by_name,
@@ -281,7 +307,7 @@ export function RecebimentosPage({ unidade }: RecebimentosPageProps) {
       }
       return true;
     });
-  }, [rows, busca, filtroData, filtroOcorrencia]);
+  }, [rows, unidade, filtroUnidade, busca, filtroData, filtroOcorrencia]);
 
   const hojeIso = getTodayLocalIso();
   const stats = useMemo(() => {
@@ -293,7 +319,9 @@ export function RecebimentosPage({ unidade }: RecebimentosPageProps) {
 
   const openNew = () => {
     setEditing(null);
-    setForm(emptyForm());
+    const defaultUnidade =
+      unidade ?? (filtroUnidade !== "todas" ? filtroUnidade : allowedUnidades[0] ?? "CD");
+    setForm(emptyForm(defaultUnidade));
     setSugestoes([]);
     setSugestoesAbertas(false);
     setDialogOpen(true);
@@ -302,6 +330,7 @@ export function RecebimentosPage({ unidade }: RecebimentosPageProps) {
   const openEdit = (r: RecebimentoNF) => {
     setEditing(r);
     setForm({
+      unidade: r.unidade,
       status_recebimento: r.status_recebimento ?? "recebido",
       numero_nf: r.numero_nf,
       fornecedor_id: r.fornecedor_id,
@@ -359,7 +388,7 @@ export function RecebimentosPage({ unidade }: RecebimentosPageProps) {
     setSaving(true);
     try {
       const input = {
-        unidade,
+        unidade: form.unidade,
         status_recebimento: form.status_recebimento,
         numero_nf: form.numero_nf,
         fornecedor_id: form.fornecedor_id,
@@ -563,6 +592,37 @@ export function RecebimentosPage({ unidade }: RecebimentosPageProps) {
         </div>
       </div>
 
+      {/* Filtro rápido por filial (quando na visão unificada) */}
+      {!unidade && allowedUnidades.length > 1 && (
+        <div className="mb-3 flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setFiltroUnidade("todas")}
+            className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
+              filtroUnidade === "todas"
+                ? "border-navy bg-navy text-navy-foreground"
+                : "border-border bg-card text-muted-foreground hover:bg-muted/60 hover:text-foreground"
+            }`}
+          >
+            Todas as filiais
+          </button>
+          {allowedUnidades.map((u) => (
+            <button
+              key={u}
+              type="button"
+              onClick={() => setFiltroUnidade(u)}
+              className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
+                filtroUnidade === u
+                  ? "border-primary bg-primary text-primary-foreground"
+                  : "border-border bg-card text-muted-foreground hover:bg-muted/60 hover:text-foreground"
+              }`}
+            >
+              {UNIDADES_INFO[u].label}
+            </button>
+          ))}
+        </div>
+      )}
+
       {/* Barra de filtros */}
       <div className="mb-4 flex flex-col gap-2 rounded-xl border border-border bg-card p-3 sm:flex-row sm:items-center">
         <div className="relative flex-1">
@@ -635,6 +695,9 @@ export function RecebimentosPage({ unidade }: RecebimentosPageProps) {
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
+                        <Badge variant="outline" className="border-navy/25 bg-navy/5 text-navy text-[10px] font-semibold">
+                          {UNIDADES_INFO[r.unidade]?.label ?? r.unidade}
+                        </Badge>
                         <span className="font-mono text-sm font-bold text-navy">
                           NF {r.numero_nf}
                         </span>
@@ -735,6 +798,7 @@ export function RecebimentosPage({ unidade }: RecebimentosPageProps) {
               <Table>
                 <TableHeader>
                   <TableRow className="bg-muted/40">
+                    <TableHead>Filial</TableHead>
                     <TableHead>Data</TableHead>
                     <TableHead>Horário</TableHead>
                     <TableHead>Nº NF</TableHead>
@@ -749,6 +813,14 @@ export function RecebimentosPage({ unidade }: RecebimentosPageProps) {
                 <TableBody>
                   {filtered.map((r) => (
                     <TableRow key={r.id}>
+                      <TableCell className="whitespace-nowrap">
+                        <Badge
+                          variant="outline"
+                          className="border-navy/25 bg-navy/5 text-navy text-[10px] font-semibold"
+                        >
+                          {UNIDADES_INFO[r.unidade]?.label ?? r.unidade}
+                        </Badge>
+                      </TableCell>
                       <TableCell className="whitespace-nowrap text-xs">
                         {formatDataBR(r.data_recebimento)}
                       </TableCell>
@@ -858,11 +930,13 @@ export function RecebimentosPage({ unidade }: RecebimentosPageProps) {
         <DialogContent className="sm:max-w-lg p-4 sm:p-5 gap-3">
           <DialogHeader>
             <DialogTitle className="text-navy">
-              {editing ? `Editar Recebimento — ${info.label}` : `Novo Recebimento — ${info.label}`}
+              {editing
+                ? `Editar Recebimento — ${UNIDADES_INFO[form.unidade].label}`
+                : "Novo Recebimento de NF"}
             </DialogTitle>
             <DialogDescription>
               Ao salvar, o evento é criado/atualizado na agenda Google com o prefixo{" "}
-              <strong>[{unidade}]</strong>.
+              <strong>[{UNIDADES_INFO[form.unidade].label}]</strong>.
             </DialogDescription>
           </DialogHeader>
 
@@ -891,6 +965,26 @@ export function RecebimentosPage({ unidade }: RecebimentosPageProps) {
               >
                 <AlertTriangle className="h-4 w-4" /> Recusado
               </button>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label>Filial *</Label>
+              <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
+                {(allowedUnidades.length > 0 ? allowedUnidades : UNIDADES_ORDEM).map((u) => (
+                  <button
+                    key={u}
+                    type="button"
+                    onClick={() => setForm((f) => ({ ...f, unidade: u }))}
+                    className={`flex h-9 items-center justify-center rounded-lg border px-2 text-xs font-semibold transition-colors ${
+                      form.unidade === u
+                        ? "border-navy bg-navy text-navy-foreground shadow-sm"
+                        : "border-border bg-card text-muted-foreground hover:bg-muted/50 hover:text-foreground"
+                    }`}
+                  >
+                    {UNIDADES_INFO[u].label}
+                  </button>
+                ))}
+              </div>
             </div>
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">

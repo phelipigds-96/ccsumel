@@ -66,15 +66,9 @@ const items: Item[] = [
   { title: "Pontas de Gôndola", url: "/pontas-de-gondola", icon: LayoutGrid },
   { title: "Degustações", url: "/degustacoes", icon: UtensilsCrossed },
   {
-    title: "Logística",
-    url: "/logistica",
-    icon: Warehouse,
-    children: [
-      { title: "Recebimentos NF (CD)", url: "/logistica/cd", icon: PackageCheckIcon },
-      { title: "Recebimentos NF (F1)", url: "/logistica/f1", icon: PackageCheckIcon },
-      { title: "Recebimentos NF (F2)", url: "/logistica/f2", icon: PackageCheckIcon },
-      { title: "Recebimentos NF (F3)", url: "/logistica/f3", icon: PackageCheckIcon },
-    ],
+    title: "Recebimentos NF",
+    url: "/recebimentos-nf",
+    icon: PackageCheckIcon,
   },
   { title: "Fornecedores", url: "/fornecedores", icon: Truck },
   { title: "Fracionamento", url: "/fracionamento", icon: Scale },
@@ -101,11 +95,20 @@ export function AppSidebar() {
   const { user, logout } = useAuth();
 
   const allowed = new Set(user?.permissions ?? []);
+  const LOGISTICA_KEYS = [
+    "/recebimentos-nf",
+    "/logistica/cd",
+    "/logistica/f1",
+    "/logistica/f2",
+    "/logistica/f3",
+  ];
   const visibleItems = items
     .map((item) => {
       const filteredChildren = item.children?.filter((c) => allowed.has(c.url));
       const parentAllowed =
-        allowed.has(item.url) || (item.adminAlways === true && !!user?.isAdmin);
+        allowed.has(item.url) ||
+        (item.adminAlways === true && !!user?.isAdmin) ||
+        (item.url === "/recebimentos-nf" && LOGISTICA_KEYS.some((k) => allowed.has(k)));
       // Show the parent if it's allowed OR any of its children are allowed.
       if (!parentAllowed && !(filteredChildren && filteredChildren.length > 0)) return null;
       return { ...item, children: filteredChildren };

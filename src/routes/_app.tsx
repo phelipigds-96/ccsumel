@@ -16,7 +16,13 @@ function RouteGuard() {
     .sort((a, b) => b.length - a.length)[0];
 
   if (loading || !user || !match) return <Outlet />;
-  if (user.isAdmin || (user.permissions ?? []).includes(match)) return <Outlet />;
+  const perms = user.permissions ?? [];
+  const hasLogisticaAccess =
+    match === "/recebimentos-nf" &&
+    ["/logistica/cd", "/logistica/f1", "/logistica/f2", "/logistica/f3"].some((k) =>
+      perms.includes(k),
+    );
+  if (user.isAdmin || perms.includes(match) || hasLogisticaAccess) return <Outlet />;
 
   return (
     <div className="mx-auto flex max-w-md flex-col items-center gap-3 py-16 text-center">

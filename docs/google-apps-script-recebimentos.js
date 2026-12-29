@@ -34,8 +34,19 @@ function jsonResponse(payload) {
   );
 }
 
+var UNIDADE_LABELS = {
+  CD: "Depósito",
+  F1: "Esteio",
+  F2: "Sapucaia",
+  F3: "São Leopoldo",
+};
+
+function getUnidadeLabel(code) {
+  return UNIDADE_LABELS[code] || code || "Depósito";
+}
+
 function buildTitle(data) {
-  var prefix = "[" + (data.unidade || "CD") + "] ";
+  var prefix = "[" + getUnidadeLabel(data.unidade) + "] ";
   var recusado = data.status_recebimento === "recusado";
   var statusTag = recusado ? "[RECUSADO] " : "";
   var alert = !recusado && data.tem_ocorrencia ? "⚠ " : "";
@@ -46,7 +57,7 @@ function buildDescription(data) {
   var situacao = data.status_recebimento === "recusado" ? "RECUSADO" : "Recebimento";
   var lines = [
     "Situação: " + situacao,
-    "Unidade: " + (data.unidade || "-"),
+    "Filial: " + getUnidadeLabel(data.unidade),
     "Nº Nota Fiscal: " + (data.numero_nf || "-"),
     "Fornecedor: " + (data.fornecedor_nome || "-"),
     "Volumes: " + (data.quantidade_volumes || "-"),
@@ -113,10 +124,10 @@ function doPost(e) {
     }
 
     var locationMap = {
-      CD: "CD Sumel",
-      F1: "Filial 01",
-      F2: "Filial 02",
-      F3: "Filial 03",
+      CD: "Depósito Sumel",
+      F1: "Sumel Esteio",
+      F2: "Sumel Sapucaia",
+      F3: "Sumel São Leopoldo",
     };
     var location = locationMap[data.unidade] || data.unidade || "";
 

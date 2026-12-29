@@ -25,10 +25,11 @@ export const PERMISSIONS: { key: string; label: string }[] = [
   { key: "/usuarios", label: "Usuários" },
   { key: "/configuracoes", label: "Configurações" },
   { key: "/solicitacoes-produtos", label: "Solicitações de Novos Produtos" },
-  { key: "/logistica/cd", label: "Logística › Recebimentos de NF (CD)" },
-  { key: "/logistica/f1", label: "Logística › Recebimentos de NF (F1)" },
-  { key: "/logistica/f2", label: "Logística › Recebimentos de NF (F2)" },
-  { key: "/logistica/f3", label: "Logística › Recebimentos de NF (F3)" },
+  { key: "/recebimentos-nf", label: "Recebimentos NF (Todas as filiais)" },
+  { key: "/logistica/cd", label: "Recebimentos NF › Depósito" },
+  { key: "/logistica/f1", label: "Recebimentos NF › Esteio" },
+  { key: "/logistica/f2", label: "Recebimentos NF › Sapucaia" },
+  { key: "/logistica/f3", label: "Recebimentos NF › São Leopoldo" },
 ];
 
 export const ALL_PERMISSIONS = PERMISSIONS.map((p) => p.key);

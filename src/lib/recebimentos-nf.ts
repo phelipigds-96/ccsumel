@@ -2,33 +2,39 @@ import { supabase } from "@/integrations/supabase/client";
 
 export type UnidadeLogistica = "CD" | "F1" | "F2" | "F3";
 
+export const UNIDADES_ORDEM: UnidadeLogistica[] = ["CD", "F1", "F2", "F3"];
+
 export const UNIDADES_INFO: Record<
   UnidadeLogistica,
-  { codigo: UnidadeLogistica; label: string; titulo: string; descricao: string }
+  { codigo: UnidadeLogistica; label: string; titulo: string; descricao: string; perm: string }
 > = {
   CD: {
     codigo: "CD",
-    label: "CD",
-    titulo: "Recebimentos de Notas Fiscais (CD)",
-    descricao: "Registre entradas de mercadorias no Centro de Distribuição com envio automático ao Google Agenda.",
+    label: "Depósito",
+    titulo: "Recebimentos de Notas Fiscais (Depósito)",
+    descricao: "Registre entradas de mercadorias no Depósito com envio automático ao Google Agenda.",
+    perm: "/logistica/cd",
   },
   F1: {
     codigo: "F1",
-    label: "Filial 01",
-    titulo: "Recebimentos de Notas Fiscais (F1)",
-    descricao: "Registre entradas de mercadorias na Filial 01 com envio automático ao Google Agenda.",
+    label: "Esteio",
+    titulo: "Recebimentos de Notas Fiscais (Esteio)",
+    descricao: "Registre entradas de mercadorias em Esteio com envio automático ao Google Agenda.",
+    perm: "/logistica/f1",
   },
   F2: {
     codigo: "F2",
-    label: "Filial 02",
-    titulo: "Recebimentos de Notas Fiscais (F2)",
-    descricao: "Registre entradas de mercadorias na Filial 02 com envio automático ao Google Agenda.",
+    label: "Sapucaia",
+    titulo: "Recebimentos de Notas Fiscais (Sapucaia)",
+    descricao: "Registre entradas de mercadorias em Sapucaia com envio automático ao Google Agenda.",
+    perm: "/logistica/f2",
   },
   F3: {
     codigo: "F3",
-    label: "Filial 03",
-    titulo: "Recebimentos de Notas Fiscais (F3)",
-    descricao: "Registre entradas de mercadorias na Filial 03 com envio automático ao Google Agenda.",
+    label: "São Leopoldo",
+    titulo: "Recebimentos de Notas Fiscais (São Leopoldo)",
+    descricao: "Registre entradas de mercadorias em São Leopoldo com envio automático ao Google Agenda.",
+    perm: "/logistica/f3",
   },
 };
 
@@ -115,14 +121,23 @@ async function currentUser() {
   return data.session?.user ?? null;
 }
 
-export async function listRecebimentos(unidade: UnidadeLogistica): Promise<RecebimentoNF[]> {
-  const { data, error } = await table()
+export async function listRecebimentos(
+  unidade?: UnidadeLogistica | UnidadeLogistica[],
+): Promise<RecebimentoNF[]> {
+  let q = table()
     .select("*")
-    .eq("unidade", unidade)
     .order("data_recebimento", { ascending: false })
     .order("hora_inicio", { ascending: false })
-    .limit(300);
+    .limit(400);
 
+  if (Array.isArray(unidade)) {
+    if (unidade.length === 0) return [];
+    if (unidade.length < 4) q = q.in("unidade", unidade);
+  } else if (unidade) {
+    q = q.eq("unidade", unidade);
+  }
+
+  const { data, error } = await q;
   if (error) throw error;
   return (data ?? []) as unknown as RecebimentoNF[];
 }
