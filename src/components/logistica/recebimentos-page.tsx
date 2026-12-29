@@ -65,6 +65,7 @@ import {
   updateRecebimento,
   type FornecedorSugestao,
   type RecebimentoNF,
+  type StatusRecebimento,
   type UnidadeLogistica,
 } from "@/lib/recebimentos-nf";
 
@@ -73,6 +74,7 @@ interface RecebimentosPageProps {
 }
 
 interface FormState {
+  status_recebimento: StatusRecebimento;
   numero_nf: string;
   fornecedor_id: string | null;
   fornecedor_nome: string;
@@ -94,6 +96,7 @@ function emptyForm(): FormState {
   const eh = String(endDate.getHours()).padStart(2, "0");
   const em = String(endDate.getMinutes()).padStart(2, "0");
   return {
+    status_recebimento: "recebido",
     numero_nf: "",
     fornecedor_id: null,
     fornecedor_nome: "",
@@ -299,6 +302,7 @@ export function RecebimentosPage({ unidade }: RecebimentosPageProps) {
   const openEdit = (r: RecebimentoNF) => {
     setEditing(r);
     setForm({
+      status_recebimento: r.status_recebimento ?? "recebido",
       numero_nf: r.numero_nf,
       fornecedor_id: r.fornecedor_id,
       fornecedor_nome: r.fornecedor_nome,
@@ -356,6 +360,7 @@ export function RecebimentosPage({ unidade }: RecebimentosPageProps) {
     try {
       const input = {
         unidade,
+        status_recebimento: form.status_recebimento,
         numero_nf: form.numero_nf,
         fornecedor_id: form.fornecedor_id,
         fornecedor_nome: form.fornecedor_nome,
@@ -623,6 +628,14 @@ export function RecebimentosPage({ unidade }: RecebimentosPageProps) {
                         <span className="font-mono text-sm font-bold text-navy">
                           NF {r.numero_nf}
                         </span>
+                        {r.status_recebimento === "recusado" && (
+                          <Badge
+                            variant="outline"
+                            className="border-destructive bg-destructive text-destructive-foreground text-[10px]"
+                          >
+                            Recusado
+                          </Badge>
+                        )}
                         {r.tem_ocorrencia ? (
                           <Badge
                             variant="outline"
@@ -733,7 +746,17 @@ export function RecebimentosPage({ unidade }: RecebimentosPageProps) {
                         {formatHora(r.hora_inicio)} – {formatHora(r.hora_fim)}
                       </TableCell>
                       <TableCell className="whitespace-nowrap font-mono text-xs font-semibold text-navy">
-                        {r.numero_nf}
+                        <div className="flex items-center gap-1.5">
+                          <span>{r.numero_nf}</span>
+                          {r.status_recebimento === "recusado" && (
+                            <Badge
+                              variant="outline"
+                              className="border-destructive bg-destructive text-destructive-foreground text-[10px] py-0 px-1.5"
+                            >
+                              Recusado
+                            </Badge>
+                          )}
+                        </div>
                       </TableCell>
                       <TableCell className="max-w-[260px]">
                         <div className="truncate font-medium text-foreground">
@@ -834,6 +857,32 @@ export function RecebimentosPage({ unidade }: RecebimentosPageProps) {
           </DialogHeader>
 
           <form onSubmit={handleSave} className="space-y-4">
+            {/* Tipo de registro: Recebimento / Recusado (antes de tudo) */}
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => setForm((f) => ({ ...f, status_recebimento: "recebido" }))}
+                className={`flex h-11 items-center justify-center gap-2 rounded-lg border text-sm font-semibold transition-colors ${
+                  form.status_recebimento === "recebido"
+                    ? "border-emerald-600 bg-emerald-500/15 text-emerald-700"
+                    : "border-border bg-card text-muted-foreground hover:bg-muted/50"
+                }`}
+              >
+                <CheckCircle2 className="h-4 w-4" /> Recebimento
+              </button>
+              <button
+                type="button"
+                onClick={() => setForm((f) => ({ ...f, status_recebimento: "recusado" }))}
+                className={`flex h-11 items-center justify-center gap-2 rounded-lg border text-sm font-semibold transition-colors ${
+                  form.status_recebimento === "recusado"
+                    ? "border-destructive bg-destructive/15 text-destructive"
+                    : "border-border bg-card text-muted-foreground hover:bg-muted/50"
+                }`}
+              >
+                <AlertTriangle className="h-4 w-4" /> Recusado
+              </button>
+            </div>
+
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <Label htmlFor="numero_nf">1. Nº Nota Fiscal *</Label>

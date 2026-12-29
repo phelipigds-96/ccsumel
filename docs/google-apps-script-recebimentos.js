@@ -36,12 +36,16 @@ function jsonResponse(payload) {
 
 function buildTitle(data) {
   var prefix = "[" + (data.unidade || "CD") + "] ";
-  var alert = data.tem_ocorrencia ? "⚠ " : "";
-  return alert + prefix + "NF " + (data.numero_nf || "-") + " — " + (data.fornecedor_nome || "Fornecedor");
+  var recusado = data.status_recebimento === "recusado";
+  var statusTag = recusado ? "[RECUSADO] " : "";
+  var alert = !recusado && data.tem_ocorrencia ? "⚠ " : "";
+  return alert + statusTag + prefix + "NF " + (data.numero_nf || "-") + " — " + (data.fornecedor_nome || "Fornecedor");
 }
 
 function buildDescription(data) {
+  var situacao = data.status_recebimento === "recusado" ? "RECUSADO" : "Recebimento";
   var lines = [
+    "Situação: " + situacao,
     "Unidade: " + (data.unidade || "-"),
     "Nº Nota Fiscal: " + (data.numero_nf || "-"),
     "Fornecedor: " + (data.fornecedor_nome || "-"),
@@ -112,7 +116,7 @@ function doPost(e) {
         existing.setTime(startTime, endTime);
         existing.setDescription(description);
         existing.setLocation(location);
-        if (data.tem_ocorrencia) {
+        if (data.status_recebimento === "recusado" || data.tem_ocorrencia) {
           existing.setColor(CalendarApp.EventColor.RED);
         }
         return jsonResponse({ ok: true, eventId: existing.getId() });
@@ -123,7 +127,7 @@ function doPost(e) {
       description: description,
       location: location,
     });
-    if (data.tem_ocorrencia) {
+    if (data.status_recebimento === "recusado" || data.tem_ocorrencia) {
       created.setColor(CalendarApp.EventColor.RED);
     }
 

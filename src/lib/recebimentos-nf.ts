@@ -33,10 +33,12 @@ export const UNIDADES_INFO: Record<
 };
 
 export type GoogleSyncStatus = "pendente" | "sincronizado" | "erro" | "desativado";
+export type StatusRecebimento = "recebido" | "recusado";
 
 export interface RecebimentoNF {
   id: string;
   unidade: UnidadeLogistica;
+  status_recebimento: StatusRecebimento;
   numero_nf: string;
   fornecedor_id: string | null;
   fornecedor_nome: string;
@@ -59,6 +61,7 @@ export interface RecebimentoNF {
 
 export interface RecebimentoInput {
   unidade: UnidadeLogistica;
+  status_recebimento: StatusRecebimento;
   numero_nf: string;
   fornecedor_id?: string | null;
   fornecedor_nome: string;
@@ -215,6 +218,7 @@ export async function syncRecebimentoWithGoogle(
       eventId: recebimento.google_event_id ?? undefined,
       data: {
         unidade: recebimento.unidade,
+        status_recebimento: recebimento.status_recebimento || "recebido",
         numero_nf: recebimento.numero_nf,
         fornecedor_nome: recebimento.fornecedor_nome,
         quantidade_volumes: recebimento.quantidade_volumes,
@@ -264,6 +268,7 @@ export async function createRecebimento(
   const user = await currentUser();
   const payload = {
     unidade: input.unidade,
+    status_recebimento: input.status_recebimento,
     numero_nf: input.numero_nf.trim(),
     fornecedor_id: input.fornecedor_id ?? null,
     fornecedor_nome: input.fornecedor_nome.trim(),
@@ -293,6 +298,7 @@ export async function updateRecebimento(
 ): Promise<RecebimentoNF> {
   const payload = {
     unidade: input.unidade,
+    status_recebimento: input.status_recebimento,
     numero_nf: input.numero_nf.trim(),
     fornecedor_id: input.fornecedor_id ?? null,
     fornecedor_nome: input.fornecedor_nome.trim(),
