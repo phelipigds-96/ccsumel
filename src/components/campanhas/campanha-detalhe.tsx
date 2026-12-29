@@ -159,6 +159,50 @@ export function CampanhaDetalhe({
   const [viewMode, setViewMode] = useState<"table" | "gondola">("table");
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
 
+  // Edição rápida de preço (Normal / Promo) direto na grade
+  const [inlinePrice, setInlinePrice] = useState<{
+    id: string;
+    field: "precoNormal" | "precoPromocional";
+    value: string;
+  } | null>(null);
+
+  const startInlinePriceEdit = (o: Oferta, field: "precoNormal" | "precoPromocional") => {
+    if (readOnly) return;
+    const current = Number(o[field]) || 0;
+    setInlinePrice({
+      id: o.id,
+      field,
+      value: current > 0 ? current.toFixed(2).replace(".", ",") : "",
+    });
+  };
+
+  const commitInlinePriceEdit = (o: Oferta) => {
+    if (!inlinePrice || inlinePrice.id !== o.id) return;
+    const { field, value } = inlinePrice;
+    const cleaned = value.replace(/[R$\s]/g, "").replace(/\./g, "").replace(",", ".");
+    const parsed = Number(cleaned);
+    setInlinePrice(null);
+
+    if (!Number.isFinite(parsed) || (field === "precoPromocional" ? parsed <= 0 : parsed < 0)) {
+      toast.error(
+        field === "precoPromocional"
+          ? "Informe um preço promocional válido maior que zero."
+          : "Informe um preço normal válido.",
+      );
+      return;
+    }
+
+    const rounded = Math.round(parsed * 100) / 100;
+    if (Math.abs(rounded - (Number(o[field]) || 0)) < 0.001) return;
+
+    onSaveOferta({ ...o, [field]: rounded });
+    toast.success(
+      field === "precoNormal"
+        ? `Preço normal atualizado: ${brl(rounded)}`
+        : `Preço promo atualizado: ${brl(rounded)}`,
+    );
+  };
+
   // Duplicar campanha
   const [duplicateOpen, setDuplicateOpen] = useState(false);
 
@@ -1226,13 +1270,48 @@ export function CampanhaDetalhe({
                           </TableCell>
                         )}
                         {isVisible("precoNormal") && (
-                          <TableCell className="text-right text-muted-foreground line-through tabular-nums text-xs">
-                            {brl(o.precoNormal)}
+                          <TableCell className="text-right tabular-nums text-xs">
+                            {inlinePrice?.id === o.id && inlinePrice.field === "precoNormal" ? (
+                              <input
+                                autoFocus
+                                inputMode="decimal"
+                                value={inlinePrice.value}
+                                onFocus={(e) => e.currentTarget.select()}
+                                onChange={(e) =>
+                                  setInlinePrice((prev) =>
+                                    prev ? { ...prev, value: e.target.value } : null,
+                                  )
+                                }
+                                onBlur={() => commitInlinePriceEdit(o)}
+                                onKeyDown={(e) => {
+                                  if (e.key === "Enter") {
+                                    e.preventDefault();
+                                    commitInlinePriceEdit(o);
+                                  } else if (e.key === "Escape") {
+                                    setInlinePrice(null);
+                                  }
+                                }}
+                                className="h-7 w-[82px] rounded border border-primary bg-background px-1.5 text-right text-xs font-medium text-navy tabular-nums focus:outline-none focus:ring-2 focus:ring-primary/30"
+                              />
+                            ) : readOnly ? (
+                              <span className="text-muted-foreground line-through">
+                                {brl(o.precoNormal)}
+                              </span>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => startInlinePriceEdit(o, "precoNormal")}
+                                title="Clique para editar o preço normal"
+                                className="rounded px-1.5 py-0.5 text-muted-foreground line-through transition-colors hover:bg-muted hover:text-foreground hover:no-underline cursor-text"
+                              >
+                                {brl(o.precoNormal)}
+                              </button>
+                            )}
                           </TableCell>
                         )}
                         {isVisible("precoPromocional") && (
                           <TableCell
-                            className="text-right font-bold tabular-nums text-primary text-xs"
+                            className="text-right tabular-nums text-xs"
                             title={
                               o.tipoPromocao === "a_partir_de"
                                 ? `A partir de ${o.quantidadeMinima} un: ${brl(o.precoPromocional)} cada`
@@ -1241,7 +1320,43 @@ export function CampanhaDetalhe({
                                 : undefined
                             }
                           >
-                            {brl(o.precoPromocional)}
+                            {inlinePrice?.id === o.id &&
+                            inlinePrice.field === "precoPromocional" ? (
+                              <input
+                                autoFocus
+                                inputMode="decimal"
+                                value={inlinePrice.value}
+                                onFocus={(e) => e.currentTarget.select()}
+                                onChange={(e) =>
+                                  setInlinePrice((prev) =>
+                                    prev ? { ...prev, value: e.target.value } : null,
+                                  )
+                                }
+                                onBlur={() => commitInlinePriceEdit(o)}
+                                onKeyDown={(e) => {
+                                  if (e.key === "Enter") {
+                                    e.preventDefault();
+                                    commitInlinePriceEdit(o);
+                                  } else if (e.key === "Escape") {
+                                    setInlinePrice(null);
+                                  }
+                                }}
+                                className="h-7 w-[82px] rounded border border-primary bg-background px-1.5 text-right text-xs font-bold text-primary tabular-nums focus:outline-none focus:ring-2 focus:ring-primary/30"
+                              />
+                            ) : readOnly ? (
+                              <span className="font-bold text-primary">
+                                {brl(o.precoPromocional)}
+                              </span>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => startInlinePriceEdit(o, "precoPromocional")}
+                                title="Clique para editar o preço promocional"
+                                className="rounded px-1.5 py-0.5 font-bold text-primary transition-colors hover:bg-primary/10 hover:ring-1 hover:ring-primary/30 cursor-text"
+                              >
+                                {brl(o.precoPromocional)}
+                              </button>
+                            )}
                           </TableCell>
                         )}
                         {isVisible("desconto") && (
