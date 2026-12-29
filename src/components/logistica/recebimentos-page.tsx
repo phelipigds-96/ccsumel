@@ -77,6 +77,7 @@ interface FormState {
   fornecedor_id: string | null;
   fornecedor_nome: string;
   quantidade_volumes: string;
+  conferente_nome: string;
   hora_inicio: string;
   hora_fim: string;
   data_recebimento: string;
@@ -97,6 +98,7 @@ function emptyForm(): FormState {
     fornecedor_id: null,
     fornecedor_nome: "",
     quantidade_volumes: "1",
+    conferente_nome: "",
     hora_inicio: `${hh}:${mm}`,
     hora_fim: `${eh}:${em}`,
     data_recebimento: getTodayLocalIso(),
@@ -262,7 +264,14 @@ export function RecebimentosPage({ unidade }: RecebimentosPageProps) {
       if (filtroOcorrencia === "com" && !r.tem_ocorrencia) return false;
       if (filtroOcorrencia === "sem" && r.tem_ocorrencia) return false;
       if (q) {
-        const hit = [r.numero_nf, r.fornecedor_nome, r.ocorrencia_descricao, r.observacao, r.created_by_name]
+        const hit = [
+          r.numero_nf,
+          r.fornecedor_nome,
+          r.conferente_nome,
+          r.ocorrencia_descricao,
+          r.observacao,
+          r.created_by_name,
+        ]
           .filter(Boolean)
           .some((v) => String(v).toLowerCase().includes(q));
         if (!hit) return false;
@@ -294,6 +303,7 @@ export function RecebimentosPage({ unidade }: RecebimentosPageProps) {
       fornecedor_id: r.fornecedor_id,
       fornecedor_nome: r.fornecedor_nome,
       quantidade_volumes: String(r.quantidade_volumes),
+      conferente_nome: r.conferente_nome ?? "",
       hora_inicio: formatHora(r.hora_inicio) === "—" ? "" : formatHora(r.hora_inicio),
       hora_fim: formatHora(r.hora_fim) === "—" ? "" : formatHora(r.hora_fim),
       data_recebimento: String(r.data_recebimento).slice(0, 10),
@@ -314,6 +324,10 @@ export function RecebimentosPage({ unidade }: RecebimentosPageProps) {
     }
     if (!form.fornecedor_nome.trim()) {
       toast.error("Informe o nome do fornecedor.");
+      return;
+    }
+    if (!form.conferente_nome.trim()) {
+      toast.error("Informe o nome do conferente.");
       return;
     }
     const volumes = Number(form.quantidade_volumes);
@@ -346,6 +360,7 @@ export function RecebimentosPage({ unidade }: RecebimentosPageProps) {
         fornecedor_id: form.fornecedor_id,
         fornecedor_nome: form.fornecedor_nome,
         quantidade_volumes: volumes,
+        conferente_nome: form.conferente_nome,
         data_recebimento: form.data_recebimento,
         hora_inicio: form.hora_inicio,
         hora_fim: form.hora_fim,
@@ -646,6 +661,11 @@ export function RecebimentosPage({ unidade }: RecebimentosPageProps) {
                       <Clock className="h-3.5 w-3.5" />
                       {formatHora(r.hora_inicio)} – {formatHora(r.hora_fim)}
                     </span>
+                    {r.conferente_nome && (
+                      <span className="font-medium text-foreground">
+                        Conf.: {r.conferente_nome}
+                      </span>
+                    )}
                     <SyncBadge
                       row={r}
                       onRetry={handleRetrySync}
@@ -696,6 +716,7 @@ export function RecebimentosPage({ unidade }: RecebimentosPageProps) {
                     <TableHead>Horário</TableHead>
                     <TableHead>Nº NF</TableHead>
                     <TableHead>Fornecedor</TableHead>
+                    <TableHead>Conferente</TableHead>
                     <TableHead className="text-right">Volumes</TableHead>
                     <TableHead>Ocorrência</TableHead>
                     <TableHead>Google Agenda</TableHead>
@@ -723,6 +744,9 @@ export function RecebimentosPage({ unidade }: RecebimentosPageProps) {
                             {r.observacao}
                           </div>
                         )}
+                      </TableCell>
+                      <TableCell className="whitespace-nowrap text-xs text-muted-foreground">
+                        {r.conferente_nome || "—"}
                       </TableCell>
                       <TableCell className="text-right font-semibold tabular-nums">
                         {r.quantidade_volumes}
@@ -893,6 +917,17 @@ export function RecebimentosPage({ unidade }: RecebimentosPageProps) {
                   )}
                 </div>
               )}
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="conferente_nome">Nome do conferente *</Label>
+              <Input
+                id="conferente_nome"
+                placeholder="Quem conferiu a mercadoria"
+                value={form.conferente_nome}
+                onChange={(e) => setForm((f) => ({ ...f, conferente_nome: e.target.value }))}
+                required
+              />
             </div>
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">

@@ -41,6 +41,7 @@ export interface RecebimentoNF {
   fornecedor_id: string | null;
   fornecedor_nome: string;
   quantidade_volumes: number;
+  conferente_nome: string;
   data_recebimento: string; // YYYY-MM-DD
   hora_inicio: string; // HH:mm ou HH:mm:ss
   hora_fim: string;
@@ -62,6 +63,7 @@ export interface RecebimentoInput {
   fornecedor_id?: string | null;
   fornecedor_nome: string;
   quantidade_volumes: number;
+  conferente_nome?: string;
   data_recebimento: string;
   hora_inicio: string;
   hora_fim: string;
@@ -216,6 +218,7 @@ export async function syncRecebimentoWithGoogle(
         numero_nf: recebimento.numero_nf,
         fornecedor_nome: recebimento.fornecedor_nome,
         quantidade_volumes: recebimento.quantidade_volumes,
+        conferente_nome: recebimento.conferente_nome,
         data_recebimento: String(recebimento.data_recebimento).slice(0, 10),
         hora_inicio: formatHora(recebimento.hora_inicio),
         hora_fim: formatHora(recebimento.hora_fim),
@@ -265,6 +268,7 @@ export async function createRecebimento(
     fornecedor_id: input.fornecedor_id ?? null,
     fornecedor_nome: input.fornecedor_nome.trim(),
     quantidade_volumes: Math.max(1, Math.round(Number(input.quantidade_volumes) || 1)),
+    conferente_nome: (input.conferente_nome ?? "").trim(),
     data_recebimento: input.data_recebimento,
     hora_inicio: input.hora_inicio,
     hora_fim: input.hora_fim,
@@ -293,6 +297,7 @@ export async function updateRecebimento(
     fornecedor_id: input.fornecedor_id ?? null,
     fornecedor_nome: input.fornecedor_nome.trim(),
     quantidade_volumes: Math.max(1, Math.round(Number(input.quantidade_volumes) || 1)),
+    conferente_nome: (input.conferente_nome ?? "").trim(),
     data_recebimento: input.data_recebimento,
     hora_inicio: input.hora_inicio,
     hora_fim: input.hora_fim,

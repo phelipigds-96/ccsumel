@@ -46,6 +46,7 @@ function buildDescription(data) {
     "Nº Nota Fiscal: " + (data.numero_nf || "-"),
     "Fornecedor: " + (data.fornecedor_nome || "-"),
     "Volumes: " + (data.quantidade_volumes || "-"),
+    "Conferente: " + (data.conferente_nome || "-"),
     "Horário: " + (data.hora_inicio || "-") + " às " + (data.hora_fim || "-"),
     "Ocorrência: " + (data.tem_ocorrencia ? "Sim — " + (data.ocorrencia_descricao || "") : "Sem ocorrência"),
   ];
