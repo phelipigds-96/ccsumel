@@ -319,21 +319,47 @@ export async function updateRecebimento(
   return syncRecebimentoWithGoogle(updated, updated.google_event_id ? "update" : "create");
 }
 
-export async function deleteRecebimento(recebimento: RecebimentoNF): Promise<void> {
+export async function deleteRecebimento(
+  recebimento: RecebimentoNF,
+): Promise<{ calendarDeleted: boolean; calendarError?: string }> {
+  let calendarDeleted = false;
+  let calendarError: string | undefined;
+
   if (recebimento.google_event_id) {
     try {
       const config = await getGoogleCalendarConfig();
       if (config.url) {
-        await callAppsScript(config, {
-          action: "delete",
-          eventId: recebimento.google_event_id,
+        const res = await fetch(config.url, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({
+            action: "delete",
+            eventId: recebimento.google_event_id,
+            secret: config.secret || undefined,
+          }),
         });
+        const text = await res.text();
+        try {
+          const parsed = JSON.parse(text) as { ok?: boolean; deleted?: boolean; error?: string };
+          if (parsed.ok) {
+            calendarDeleted = parsed.deleted !== false;
+            if (!calendarDeleted) {
+              calendarError = "Evento não encontrado na agenda configurada.";
+            }
+          } else {
+            calendarError = parsed.error || "Falha ao remover da agenda.";
+          }
+        } catch {
+          calendarError = res.ok ? "Resposta inválida do script." : `HTTP ${res.status}`;
+        }
       }
-    } catch {
-      // Não bloqueia a exclusão no portal se o Google Agenda estiver indisponível
+    } catch (err) {
+      calendarError = err instanceof Error ? err.message : "Erro ao conectar ao Google Agenda.";
     }
   }
 
   const { error } = await table().delete().eq("id", recebimento.id);
   if (error) throw error;
+
+  return { calendarDeleted, calendarError };
 }

@@ -423,9 +423,19 @@ export function RecebimentosPage({ unidade }: RecebimentosPageProps) {
   const handleDelete = async () => {
     if (!deleting) return;
     try {
-      await deleteRecebimento(deleting);
+      const result = await deleteRecebimento(deleting);
       setRows((prev) => prev.filter((x) => x.id !== deleting.id));
-      toast.success("Recebimento excluído.");
+      if (deleting.google_event_id) {
+        if (result.calendarDeleted) {
+          toast.success("Recebimento excluído do portal e do Google Agenda!");
+        } else {
+          toast.warning(
+            `Excluído do portal, mas não foi removido da agenda: ${result.calendarError ?? "verifique o script."}`,
+          );
+        }
+      } else {
+        toast.success("Recebimento excluído.");
+      }
     } catch (err: any) {
       toast.error(err?.message || "Erro ao excluir recebimento.");
     } finally {
@@ -845,7 +855,7 @@ export function RecebimentosPage({ unidade }: RecebimentosPageProps) {
 
       {/* Modal de Novo / Editar Recebimento */}
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="sm:max-w-lg">
+        <DialogContent className="sm:max-w-lg p-4 sm:p-5 gap-3">
           <DialogHeader>
             <DialogTitle className="text-navy">
               {editing ? `Editar Recebimento — ${info.label}` : `Novo Recebimento — ${info.label}`}
@@ -856,7 +866,7 @@ export function RecebimentosPage({ unidade }: RecebimentosPageProps) {
             </DialogDescription>
           </DialogHeader>
 
-          <form onSubmit={handleSave} className="space-y-4">
+          <form onSubmit={handleSave} className="space-y-3">
             {/* Tipo de registro: Recebimento / Recusado (antes de tudo) */}
             <div className="grid grid-cols-2 gap-2">
               <button

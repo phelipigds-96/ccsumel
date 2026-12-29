@@ -81,11 +81,22 @@ function doPost(e) {
     var cal = getTargetCalendar();
 
     if (action === "delete") {
+      var deleted = false;
       if (body.eventId) {
         var toDelete = cal.getEventById(body.eventId);
-        if (toDelete) toDelete.deleteEvent();
+        if (!toDelete) {
+          // Fallback caso o evento tenha sido criado na agenda principal antes de configurar CALENDAR_ID
+          var defaultCal = CalendarApp.getDefaultCalendar();
+          if (defaultCal && defaultCal.getId() !== cal.getId()) {
+            toDelete = defaultCal.getEventById(body.eventId);
+          }
+        }
+        if (toDelete) {
+          toDelete.deleteEvent();
+          deleted = true;
+        }
       }
-      return jsonResponse({ ok: true, deleted: true });
+      return jsonResponse({ ok: true, deleted: deleted, eventId: body.eventId || null });
     }
 
     var data = body.data || body;
